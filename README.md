@@ -13,6 +13,7 @@ presents example ships as real observations.
 
 <!-- coolcode:guide -->
 Choose Halifax or Vancouver, search a vessel name or MMSI, and select a ship for details and its recorded track. Older positions are hidden initially; enable “Show older positions” to inspect them with their original timestamps. Entries/exits require consecutive observations across a configurable boundary, and a first sighting is not an arrival. “Time observed at anchor” begins after compatible observations in an approximate anchorage zone and resets after a long gap. Connect the HTTPS address of an installed Harbour Now collector under “Connect a collector”; never enter the AISStream key in the browser.
+ Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.
 <!-- /coolcode:guide -->
 
 ## Included
@@ -89,3 +90,9 @@ All endpoints are GET/HEAD and return JSON. Parameters are bounded; invalid valu
 | `/api/v1/track?mmsi=123456789` | Up to 1,440 retained points from the last 24 hours |
 
 See [VPS instructions](docs/VPS.md) for install, TLS, monitoring, upgrades and backups.
+
+## Canadian registered vessels by name or official number
+
+Search Transport Canada’s large and small commercial vessel registers by official number. For large vessels, also search recorded names, IMO numbers or ports of registry. [Open the collection](https://coolcode.ca/harbournow/vessel-register/).
+
+Edit the source URLs and example in `feature.json`. Run `python3 scripts/refresh_feature.py` to rebuild the saved collection, then run the normal project tests and build. The importer requires openpyxl. Source dates and field definitions appear beside the results.

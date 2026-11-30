@@ -42,10 +42,21 @@ function renderShips(){
   }
   $('count').textContent=loaded?ships.filter(s=>!s.stale).length:'—';$('anchor-count').textContent=loaded?ships.filter(s=>!s.stale&&s.state?.anchored).length:'—';$('entry-count').textContent=loaded?(dailyCounts.entry||0):'—';$('exit-count').textContent=loaded?(dailyCounts.exit||0):'—';renderMap();
 }
+let registryPromise;
+async function addRegistry(ship,detail) {
+  if (!/^[1-9]\d{6}$/.test(String(ship.imo??''))) return;
+  registryPromise ??= fetch('./vessel-register/imo.json').then(r=>{if(!r.ok)throw Error();return r.json();}).catch(()=>{registryPromise=null;return null;});
+  const record=(await registryPromise)?.[ship.imo];
+  if (!record || selected!==ship.mmsi) return;
+  const box=document.createElement('section'), a=text('a','Transport Canada registration record');
+  a.href='./vessel-register/?'+new URLSearchParams({q:record[2]});
+  box.append(text('h3','Canadian vessel registry'),text('p',[record[0],'Official number '+record[2],'Matched IMO '+record[3],record[4]&&'Built '+record[4],record[5]&&'Port of registry '+record[5],record[6]&&'Gross tonnage '+record[6]].filter(Boolean).join(' · ')),a);detail.append(box);
+}
 async function selectShip(ship){
   selected=ship.mmsi;track=[];renderShips();$('detail').hidden=false;const detail=$('detail');detail.replaceChildren(text('h2',ship.name||`Vessel ${ship.mmsi}`));
   const pairs=[['MMSI',ship.mmsi],['Type',typeName(ship.ship_type)],['Speed',ship.speed==null?'Unavailable':ship.speed.toFixed(1)+' knots'],['Course',ship.course==null?'Unavailable':ship.course.toFixed(1)+'°'],['Position observed',fmt(ship.position_at)],['Reported destination',ship.destination||'Not received'],['Callsign',ship.callsign||'Not received'],['Position',`${ship.lat.toFixed(5)}, ${ship.lon.toFixed(5)}`]];
   const dl=document.createElement('dl');for(const [name,value] of pairs){const item=document.createElement('div');item.append(text('dt',name),text('dd',value));dl.append(item);}detail.append(dl,text('p',ship.state?.anchored?`Observed at anchor since ${fmt(ship.state.anchor_since)}. This timer describes continuous observations, not the vessel’s full visit.`:'Select a vessel to see up to 24 hours of recorded track. Lines are broken across observation gaps.','caption'));
+  void addRegistry(ship,detail);
   const generation=requestGeneration;
   try{const result=await get(`track?mmsi=${ship.mmsi}`,AbortSignal.timeout(10000));if(selected===ship.mmsi&&generation===requestGeneration){track=Array.isArray(result.track)?result.track:[];renderMap();detail.append(text('p',`${track.length} recorded track points in the past 24 hours.`,'caption'));}}catch{if(generation===requestGeneration)detail.append(text('p','Track could not be loaded. The last vessel details remain available.','caption'));}
 }

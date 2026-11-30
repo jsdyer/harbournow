@@ -1,0 +1,34 @@
+{
+  "repo": "harbournow",
+  "parent": "Harbour Now",
+  "route": "vessel-register",
+  "title": "Canadian registered vessels by name or official number",
+  "description": "Search Transport Canada’s large and small commercial vessel registers by official number. For large vessels, also search recorded names, IMO numbers or ports of registry.",
+  "note": "Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.",
+  "columns": [
+    "Vessel name or official number",
+    "Register",
+    "Official number",
+    "IMO number",
+    "Year built",
+    "Port of registry",
+    "Gross tonnage",
+    "Vessel type"
+  ],
+  "facet": 1,
+  "example": "Halifax",
+  "sources": [
+    [
+      "Transport Canada Large Vessel Register",
+      "https://open.canada.ca/data/en/dataset/bf00b7f4-e370-46b7-94e4-0bdedc98531b"
+    ],
+    [
+      "Small Commercial Vessel Registry",
+      "https://open.canada.ca/data/en/dataset/5cb32773-e7b1-4681-b82a-43cc39778c1a"
+    ]
+  ],
+  "inputs": [
+    "https://opendatatc.tc.canada.ca/large-vessel-registry_dataset_en.xlsx",
+    "https://opendatatc.tc.canada.ca/small-vessel-registry_dataset_en.xlsx"
+  ]
+}
