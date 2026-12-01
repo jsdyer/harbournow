@@ -1,6 +1,8 @@
+import {cruiseBoard} from './schedule.mjs';
 import {endpoint, typeName, duration, project, filterShips, segmentTrack, csv} from './core.mjs';
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
+let showSchedule;
 const storageKey = 'coolcode:harbournow:api';
 let config, harbours = [], base = '', harbour, ships = [], events = [], dailyEvents = [], dailyCounts = {}, selected = null, track = [], zoom = 12, center = [0,0], loaded = false, busy = false, requestGeneration = 0;
 function text(tag, content, className) { const el = document.createElement(tag); el.textContent = content; if (className) el.className = className; return el; }
@@ -88,22 +90,27 @@ async function connect(value,remember){
   const result=await get('harbours',AbortSignal.timeout(12000));if(generation!==requestGeneration)return;if(!Array.isArray(result.harbours)||!result.harbours.length)throw new Error('This server does not expose a Harbour Now harbour list.');
   for(const option of $('period').options)option.disabled=Number(option.value)>Number(result.retention_days||30)*24;
   if($('period').selectedOptions[0]?.disabled)$('period').value='24';
-  harbours=result.harbours;const previous=harbour?.id;$('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));harbour=harbours.find(h=>h.id===previous)||harbours[0];$('harbour').value=harbour.id;$('boundary-note').textContent=harbour.boundary_note;resetView();
+  harbours=result.harbours;const previous=harbour?.id;$('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));harbour=harbours.find(h=>h.id===previous)||harbours[0];$('harbour').value=harbour.id;if(harbour.id!==previous)void showSchedule(harbour.id);$('boundary-note').textContent=harbour.boundary_note;resetView();
   if(remember){try{localStorage.setItem(storageKey,base);}catch{}}else{try{localStorage.removeItem(storageKey);}catch{}}
   $('endpoint').value=base;await refresh();
 }
 $('connection-form').addEventListener('submit',async e=>{e.preventDefault();try{await connect($('endpoint').value,$('remember').checked);}catch(error){$('connection-error').textContent=error.message;banner('Unable to connect',error.message,'stale');}});
 $('disconnect').addEventListener('click',()=>{try{localStorage.removeItem(storageKey);}catch{}base='';requestGeneration++;loaded=false;ships=[];events=[];dailyEvents=[];track=[];selected=null;$('endpoint').value='';$('remember').checked=false;$('detail').hidden=true;banner('Collector not connected','Connect an HTTPS Harbour Now collector to see observations. No example ships are shown as live data.');renderShips();renderEvents();});
-$('harbour').addEventListener('change',()=>{requestGeneration++;harbour=harbours.find(h=>h.id===$('harbour').value);ships=[];events=[];dailyEvents=[];track=[];selected=null;loaded=false;$('detail').hidden=true;$('boundary-note').textContent=harbour.boundary_note;resetView();renderShips();renderEvents();refresh();});
+$('harbour').addEventListener('change',()=>{requestGeneration++;harbour=harbours.find(h=>h.id===$('harbour').value);const url=new URL(location.href);url.searchParams.set('harbour',harbour.id);history.replaceState(null,'',url);void showSchedule(harbour.id);ships=[];events=[];dailyEvents=[];track=[];selected=null;loaded=false;$('detail').hidden=true;$('boundary-note').textContent=harbour.boundary_note;resetView();renderShips();renderEvents();if(base)refresh();});
 for(const id of ['search','type','stale'])$(id).addEventListener(id==='search'?'input':'change',renderShips);
-$('refresh').addEventListener('click',refresh);$('period').addEventListener('change',refresh);$('recenter').addEventListener('click',resetView);
+$('refresh').addEventListener('click',()=>{if(harbour)void showSchedule(harbour.id,true);refresh();});$('period').addEventListener('change',refresh);$('recenter').addEventListener('click',resetView);
 for(const [id,delta]of [['zoom-in',1],['zoom-out',-1]])$(id).addEventListener('click',()=>{const next=Math.max(9,Math.min(16,zoom+delta));center=center.map(v=>v*2**(next-zoom));zoom=next;renderMap();});
 let drag=null;$('map').addEventListener('pointerdown',e=>{if(e.target.closest('a')||e.target.classList?.contains('vessel'))return;drag={x:e.clientX,y:e.clientY,center:[...center]};$('map').setPointerCapture(e.pointerId);});$('map').addEventListener('pointermove',e=>{if(drag){center=[drag.center[0]-e.clientX+drag.x,drag.center[1]-e.clientY+drag.y];renderMap();}});$('map').addEventListener('pointerup',()=>{drag=null;});$('map').addEventListener('pointercancel',()=>{drag=null;});
 $('export').addEventListener('click',()=>{const rows=[['MMSI','Vessel','Observation','UTC time','Harbour'],...events.map(e=>[e.mmsi,e.name,e.kind,new Date(e.time*1000).toISOString(),harbour.name])];const url=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`harbournow-${harbour.id}-movements.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 new ResizeObserver(()=>renderMap()).observe($('map'));
 try{
   [config,{harbours}]=await Promise.all([fetch('config.json').then(r=>r.json()),fetch('harbours.json').then(r=>r.json())]);
-  harbour=harbours.find(h=>h.id===config.default_harbour)||harbours[0];$('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));$('harbour').value=harbour.id;$('boundary-note').textContent=harbour.boundary_note;resetView();
+  showSchedule=cruiseBoard($('cruise-calls'),config.cruise_ports||{});
+  const requested=new URLSearchParams(location.search).get('harbour');
+  harbour=harbours.find(h=>h.id===requested)||harbours.find(h=>h.id===config.default_harbour)||harbours[0];
+  void showSchedule(harbour.id);
+  setInterval(()=>{if(!document.hidden)void showSchedule(harbour.id);},15*60*1000);
+ $('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));$('harbour').value=harbour.id;$('boundary-note').textContent=harbour.boundary_note;resetView();
   let saved='';try{saved=localStorage.getItem(storageKey)||'';}catch{}
   if(saved||config.api_base){$('remember').checked=Boolean(saved);await connect(saved||config.api_base,Boolean(saved));}
   else if(location.hostname!=='coolcode.ca'&&location.hostname!=='jsdyer.github.io'&&location.pathname==='/'){

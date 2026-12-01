@@ -2,5 +2,23 @@
   "api_base": "https://harbour.hackme.ca",
   "refresh_seconds": 30,
   "default_harbour": "halifax",
-  "map_tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+  "map_tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  "cruise_ports": {
+    "halifax": {
+      "code": "HAL",
+      "name": "Halifax",
+      "publisher": "Port of Halifax cruise schedule",
+      "source": "https://www.porthalifax.ca/cruise/cruise-schedule/",
+      "cargo_label": "PSA Halifax container terminal schedule",
+      "cargo_url": "https://www.psahalifax.com/terminal-information/shipschedule/"
+    },
+    "vancouver": {
+      "code": "VAN",
+      "name": "Vancouver",
+      "publisher": "Cruise Line Agencies of Alaska schedules",
+      "source": "https://claalaska.com/?page_id=1250",
+      "cargo_label": "DP World Vancouver container berth schedule",
+      "cargo_url": "https://www.dpworld.com/en/ports-terminals/canada/vancouver/tools-resources/vessel-berth-schedule"
+    }
+  }
 }

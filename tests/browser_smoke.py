@@ -3,6 +3,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from pathlib import Path
 import json
+import os
 import threading
 import time
 from playwright.sync_api import sync_playwright
@@ -23,13 +24,33 @@ def mock(route):
     route.fulfill(status=200,content_type='application/json',body=json.dumps(data),headers={'Access-Control-Allow-Origin':'*'})
 try:
     with sync_playwright() as p:
-        browser=p.chromium.launch()
+        browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
         page=browser.new_page(viewport={'width':1440,'height':1000})
         errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
         offline_config=json.loads((ROOT/'web/config.json').read_text());offline_config['api_base']=''
         page.route('**/config.json',lambda route:route.fulfill(status=200,content_type='application/json',body=json.dumps(offline_config)))
         page.route('**/api/v1/**',lambda route:route.fulfill(status=404,body='not connected'))
-        page.goto(url+'/index.html');page.wait_for_selector('#map svg')
+        def schedule(route):
+            is_halifax = route.request.url.endswith('/HAL.json')
+            payload = {'code': 'HAL' if is_halifax else 'VAN',
+                       'timezone': 'America/Halifax' if is_halifax else 'America/Vancouver',
+                       'season': None if is_halifax else 2099,
+                       'status': 'unavailable' if is_halifax else 'ok',
+                       'count': 0 if is_halifax else 1,
+                       'checked_at': None if is_halifax else '2026-12-01T09:00:00Z',
+                       'attempted_at': '2026-12-01T09:00:00Z',
+                       'calls': [] if is_halifax else [{'ship':'Scheduled example', 'date':'2099-05-01',
+                                                         'arrival':None, 'departure':'17:00'}]}
+            route.fulfill(status=200, json=payload, headers={'Access-Control-Allow-Origin':'*'})
+        page.route('**/portwindow/data/ports/*.json',schedule)
+        page.goto(url+'/index.html?harbour=vancouver');page.wait_for_selector('#map svg')
+        page.get_by_text('Scheduled example',exact=True).wait_for()
+        assert page.locator('#cruise-calls tbody tr').count()==1
+        assert 'Unpublished' in page.locator('#cruise-calls tbody').inner_text()
+        page.locator('#harbour').select_option('halifax')
+        page.get_by_text('Port Window has no verified call table',exact=False).wait_for()
+        assert not page.locator('#cruise-calls table').is_visible()
+        assert page.locator('#cruise-calls nav a').first.get_attribute('href').endswith('?port=HAL')
         assert 'Collector not connected' in page.locator('#connection-banner').inner_text()
         page.locator('summary').click();page.locator('#endpoint').fill('https://harbour.example.test')
         page.unroute('**/api/v1/**');page.route('https://harbour.example.test/api/v1/**',mock)
@@ -48,6 +69,7 @@ try:
         default_page=browser.new_page()
         default_errors=[];default_page.on('pageerror',lambda error:default_errors.append(str(error)))
         default_origin=json.loads((ROOT/'web/config.json').read_text())['api_base']
+        default_page.route('**/portwindow/data/ports/*.json',schedule)
         default_page.route(default_origin+'/api/v1/**',mock)
         default_page.goto(url+'/index.html')
         default_page.wait_for_selector('.vessel-row')

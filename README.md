@@ -12,7 +12,7 @@ AIS receiver coverage. Disconnected or stale states are explicit; the page never
 presents example ships as real observations.
 
 <!-- coolcode:guide -->
-Choose Halifax or Vancouver, search a vessel name or MMSI, and select a ship for details and its recorded track. Older positions are hidden initially; enable “Show older positions” to inspect them with their original timestamps. Entries/exits require consecutive observations across a configurable boundary, and a first sighting is not an arrival. “Time observed at anchor” begins after compatible observations in an approximate anchorage zone and resets after a long gap. Connect the HTTPS address of an installed Harbour Now collector under “Connect a collector”; never enter the AISStream key in the browser.
+Choose Halifax or Vancouver to see scheduled cruise calls and terminal schedule links, search a vessel name or MMSI, and select a ship for details and its recorded track. Older positions are hidden initially; enable “Show older positions” to inspect them with their original timestamps. Entries/exits require consecutive observations across a configurable boundary, and a first sighting is not an arrival. “Time observed at anchor” begins after compatible observations in an approximate anchorage zone and resets after a long gap. Connect the HTTPS address of an installed Harbour Now collector under “Connect a collector”; never enter the AISStream key in the browser.
  Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.
 <!-- /coolcode:guide -->
 
@@ -24,6 +24,12 @@ Choose Halifax or Vancouver, search a vessel name or MMSI, and select a ship for
 - One compressed AISStream WebSocket for all configured areas; exponential reconnect backoff.
 - Server-side SQLite storage, bounded read-only JSON API, retention cleanup and Docker health check.
 - No visitor accounts or browser-exposed service key.
+
+## Scheduled cruise calls
+
+The cruise board loads only the selected port’s compact file from [Port Window](https://coolcode.ca/portwindow/). It works even when the AIS collector is disconnected. It shows up to five published calls from the current local calendar date, excluding departures whose published instant has passed. Unpublished times stay explicit. The season, count and successful source check belong to that port. Earlier retained schedules, older checks, missing releases and exhausted seasons have distinct messages. An unavailable schedule gives no evidence about traffic. The vessel list continues to use AIS independently. Container terminal links open the operators’ own schedules.
+
+Use [Halifax](https://coolcode.ca/harbournow/?harbour=halifax) or [Vancouver](https://coolcode.ca/harbournow/?harbour=vancouver) for a preselected port. To add a scheduled harbour, add its ID to `web/config.json` under `cruise_ports` with a matching Port Window code, publisher/source URL and terminal label/URL. Port Window creates `data/ports/CODE.json` from its existing daily collection. A harbour without a mapping continues working as an AIS map. This integration adds no key and no second collector.
 
 ## Data and interpretation
 

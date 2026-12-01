@@ -1,0 +1,118 @@
+const PORT_WINDOW = 'https://coolcode.ca/portwindow/';
+const DAY = 24 * 60 * 60 * 1000;
+
+function localDate(now, timezone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now);
+  const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return [fields.year, fields.month, fields.day].join('-');
+}
+
+export function nextCalls(schedule, now = new Date(), limit = 5) {
+  const today = localDate(now, schedule.timezone);
+  return schedule.calls.filter(call => call.date >= today &&
+    (!call.departure_at || Date.parse(call.departure_at) > now.getTime()))
+    .sort((a, b) => a.date.localeCompare(b.date) ||
+      (a.arrival || '99:99').localeCompare(b.arrival || '99:99') || a.ship.localeCompare(b.ship))
+    .slice(0, limit);
+}
+
+function day(value) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric',
+  }).format(new Date(value + 'T12:00:00Z'));
+}
+
+function localStamp(value, zone) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone, year: 'numeric', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  }).format(new Date(value));
+}
+
+export function coverageText(schedule, now = new Date()) {
+  if (!schedule.checked_at) {
+    const message = schedule.status === 'pending'
+      ? 'The publisher has yet to release its schedule.'
+      : 'Port Window has no verified call table for this harbour.';
+    return message + (schedule.attempted_at ? ' Last lookup: ' +
+      localStamp(schedule.attempted_at, schedule.timezone) + '.' : '');
+  }
+  let note = schedule.season + ' schedule · ' + schedule.count + ' published calls. Last successful source check: ' +
+    localStamp(schedule.checked_at, schedule.timezone) + '.';
+  if (schedule.status === 'retained') note += ' The latest source check failed. The earlier schedule is shown.';
+  else if (now - Date.parse(schedule.checked_at) > 3 * DAY) note += ' This schedule was checked more than three days ago.';
+  return note;
+}
+
+function link(label, url) {
+  const a = document.createElement('a');
+  a.textContent = label;
+  a.href = url;
+  return a;
+}
+
+export function cruiseBoard(root, ports) {
+  const cache = new Map();
+  let active = 0;
+  const title = root.querySelector('h2');
+  const status = root.querySelector('[data-schedule-status]');
+  const rows = root.querySelector('tbody');
+  const table = root.querySelector('.table-scroll');
+  const links = root.querySelector('nav');
+
+  async function show(harbourId, force = false) {
+    const request = ++active;
+    const port = Object.hasOwn(ports, harbourId) ? ports[harbourId] : null;
+    root.hidden = !port;
+    if (!port) return;
+    title.textContent = port.name + ' scheduled cruise calls';
+    rows.replaceChildren();
+    table.hidden = true;
+    links.replaceChildren(
+      link('Full cruise schedule in Port Window', PORT_WINDOW + '?port=' + encodeURIComponent(port.code)),
+      link(port.publisher, port.source),
+      link(port.cargo_label, port.cargo_url),
+    );
+    status.textContent = 'Loading published cruise calls…';
+    let record = cache.get(port.code);
+    if (!record || (force && !record.pending) || Date.now() - record.started > 15 * 60 * 1000) {
+      record = {started: Date.now(), pending: true};
+      record.promise = fetch(PORT_WINDOW + 'data/ports/' + encodeURIComponent(port.code) + '.json', {
+        credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache', signal: AbortSignal.timeout(15000),
+      }).then(async response => {
+        if (!response.ok) throw new Error('schedule unavailable');
+        const data = await response.json();
+        if (data.code !== port.code || !Array.isArray(data.calls) || data.count !== data.calls.length) {
+          throw new Error('invalid port schedule');
+        }
+        return data;
+      }).finally(() => { record.pending = false; });
+      cache.set(port.code, record);
+    }
+    try {
+      const schedule = await record.promise;
+      if (request !== active) return;
+      const now = new Date();
+      const calls = nextCalls(schedule, now);
+      let message = coverageText(schedule, now);
+      if (schedule.checked_at && !calls.length) {
+        message += ' No later calls appear in this saved schedule. Check the publisher for a newer season.';
+      }
+      status.textContent = message;
+      for (const call of calls) {
+        const row = rows.insertRow();
+        for (const value of [day(call.date), call.ship, call.arrival || 'Unpublished', call.departure || 'Unpublished']) {
+          row.insertCell().textContent = value;
+        }
+      }
+      table.hidden = !calls.length;
+    } catch {
+      if (cache.get(port.code) === record) cache.delete(port.code);
+      if (request !== active) return;
+      status.textContent = 'The saved cruise schedule could not be loaded. Use the publisher links below or refresh to try again.';
+    }
+  }
+  return show;
+}
