@@ -3,14 +3,95 @@
   "title": "Harbour Now",
   "description": "Find ships observed around Halifax and Vancouver, view planned cruise calls, and explore recorded harbour movements and time at anchor.",
   "category": "places",
-  "tags": ["ships", "AIS", "Halifax", "Vancouver", "English Bay", "harbours", "anchorage"],
+  "tags": [
+    "ships",
+    "AIS",
+    "Halifax",
+    "Vancouver",
+    "English Bay",
+    "harbours",
+    "anchorage",
+    "cruise schedules",
+    "ports"
+  ],
   "icon": "map",
   "url": "/harbournow/",
   "source": "https://github.com/jsdyer/harbournow",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "live",
-    "detail": "A VPS collector records timestamped AIS observations. Port Window separately supplies each port’s last checked cruise schedule and coverage status."
+    "mode": "mixed",
+    "detail": "A VPS collector records timestamped AIS observations. Port Window separately supplies each port’s last checked cruise schedule and coverage status.",
+    "cadence": "Continuous AIS observations and daily cruise schedule checks",
+    "probes": [
+      {
+        "url": "https://coolcode.ca/portwindow/data/status.json",
+        "label": "Halifax cruise schedule last verified",
+        "path": [
+          "ports",
+          {
+            "code": "HAL"
+          },
+          "checked_at"
+        ],
+        "precision": "minute",
+        "allow_unknown": true,
+        "count_at": {
+          "path": [
+            "ports",
+            {
+              "code": "HAL"
+            },
+            "count"
+          ],
+          "unit": "verified Halifax schedule entries"
+        },
+        "notice_if": {
+          "path": [
+            "ports",
+            {
+              "code": "HAL"
+            },
+            "status"
+          ],
+          "equals": "unavailable",
+          "text": "The schedule source could not be verified."
+        }
+      },
+      {
+        "url": "https://coolcode.ca/portwindow/data/status.json",
+        "label": "Vancouver cruise schedule last verified",
+        "path": [
+          "ports",
+          {
+            "code": "VAN"
+          },
+          "checked_at"
+        ],
+        "precision": "minute",
+        "allow_unknown": true,
+        "count_at": {
+          "path": [
+            "ports",
+            {
+              "code": "VAN"
+            },
+            "count"
+          ],
+          "unit": "verified Vancouver schedule entries"
+        },
+        "notice_if": {
+          "path": [
+            "ports",
+            {
+              "code": "VAN"
+            },
+            "status"
+          ],
+          "equals": "unavailable",
+          "text": "The schedule source could not be verified."
+        }
+      }
+    ]
   }
 }
