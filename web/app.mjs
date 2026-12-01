@@ -112,7 +112,11 @@ try{
   setInterval(()=>{if(!document.hidden)void showSchedule(harbour.id);},15*60*1000);
  $('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));$('harbour').value=harbour.id;$('boundary-note').textContent=harbour.boundary_note;resetView();
   let saved='';try{saved=localStorage.getItem(storageKey)||'';}catch{}
-  if(saved||config.api_base){$('remember').checked=Boolean(saved);await connect(saved||config.api_base,Boolean(saved));}
+  if(saved||config.api_base){
+    $('remember').checked=Boolean(saved);
+    try{await connect(saved||config.api_base,Boolean(saved));}
+    catch(error){banner('Collector unavailable',error.message+' Cruise schedules load separately.','stale');}
+  }
   else if(location.hostname!=='coolcode.ca'&&location.hostname!=='jsdyer.github.io'&&location.pathname==='/'){
     // The same Docker service also serves the frontend; an unavailable route stays offline.
     try{await connect(location.origin,false);}catch{}

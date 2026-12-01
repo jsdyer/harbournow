@@ -76,6 +76,12 @@ try:
         assert default_page.locator('#count').inner_text()=='1'
         assert 'Observations connected' in default_page.locator('#connection-banner').inner_text()
         assert not default_errors,default_errors
+        default_page.unroute(default_origin+'/api/v1/**')
+        default_page.route(default_origin+'/api/v1/**',lambda route:route.fulfill(status=503,body='offline'))
+        default_page.goto(url+'/index.html?harbour=vancouver')
+        default_page.get_by_text('Scheduled example',exact=True).wait_for()
+        default_page.get_by_text('Collector unavailable',exact=True).wait_for()
+        assert not default_errors,default_errors
         browser.close()
 finally:
     server.shutdown();server.server_close();thread.join()
