@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+from xml.etree import ElementTree as ET
 from urllib.parse import urlsplit
 
 from search_metadata import add_search_metadata
@@ -79,6 +80,13 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         page = add_search_metadata(page, tool)
         index.write_text(page, encoding="utf-8")
+        if on_coolcode:
+            sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+            for document in sorted(stage.rglob("index.html")):
+                suffix = document.relative_to(stage).as_posix().removesuffix("index.html")
+                ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = "https://coolcode.ca" + tool["url"] + suffix
+            ET.indent(sitemap)
+            ET.ElementTree(sitemap).write(stage / "sitemap.xml", encoding="utf-8", xml_declaration=True)
         (stage / ".nojekyll").touch()
         if output.exists():
             shutil.rmtree(output)

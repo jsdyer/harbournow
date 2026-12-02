@@ -3,3 +3,7 @@
 .cruise-calls > p, .cruise-calls > nav {margin:1rem 1.1rem}
 .cruise-calls > nav {display:flex;gap:.5rem 1.3rem;flex-wrap:wrap}
 .cruise-calls th, .cruise-calls td {white-space:normal}
+
+.ferry-fields {display:flex;flex-wrap:wrap;align-items:end;gap:.7rem 1rem;padding:0 1.1rem 1rem}
+.ferry-fields label {min-width:8rem}
+#ferry-activity caption {text-align:left;padding:.5rem 1.1rem;font-weight:650}

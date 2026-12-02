@@ -19,3 +19,12 @@ class BuildTests(unittest.TestCase):
         self.assertIn('Collector not connected',page)
         self.assertIn('canonical',page)
         self.assertIn('https://coolcode.ca/harbournow/',page)
+
+    def test_both_ferry_guides_are_crawlable_and_indexed(self):
+        build()
+        base = 'https://coolcode.ca/harbournow/'
+        for port in ['halifax', 'vancouver']:
+            path = 'passenger-ferries/' + port + '/'
+            self.assertIn(path, (ROOT/'dist/index.html').read_text())
+            self.assertIn('rel="canonical" href="'+base+path+'"', (ROOT/'dist'/path/'index.html').read_text())
+            self.assertIn('<loc>'+base+path+'</loc>', (ROOT/'dist/sitemap.xml').read_text())

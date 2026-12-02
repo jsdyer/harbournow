@@ -12,7 +12,7 @@ AIS receiver coverage. Disconnected or stale states are explicit; the page never
 presents example ships as real observations.
 
 <!-- coolcode:guide -->
-Choose Halifax or Vancouver to see scheduled cruise calls and terminal schedule links, search a vessel name or MMSI, and select a ship for details and its recorded track. Older positions are hidden initially; enable “Show older positions” to inspect them with their original timestamps. Entries/exits require consecutive observations across a configurable boundary, and a first sighting is not an arrival. “Time observed at anchor” begins after compatible observations in an approximate anchorage zone and resets after a long gap. Connect the HTTPS address of an installed Harbour Now collector under “Connect a collector”; never enter the AISStream key in the browser.
+Select a local hour to compare historical passenger ferry traffic in both directions, or choose Halifax or Vancouver to see scheduled cruise calls and terminal schedule links, search a vessel name or MMSI, and select a ship for details and its recorded track. Older positions are hidden initially; enable “Show older positions” to inspect them with their original timestamps. Entries/exits require consecutive observations across a configurable boundary, and a first sighting is not an arrival. “Time observed at anchor” begins after compatible observations in an approximate anchorage zone and resets after a long gap. Connect the HTTPS address of an installed Harbour Now collector under “Connect a collector”; never enter the AISStream key in the browser.
  Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.
 <!-- /coolcode:guide -->
 
@@ -102,3 +102,9 @@ See [VPS instructions](docs/VPS.md) for install, TLS, monitoring, upgrades and b
 Search Transport Canada’s large and small commercial vessel registers by official number. For large vessels, also search recorded names, IMO numbers or ports of registry. [Open the collection](https://coolcode.ca/harbournow/vessel-register/).
 
 Edit the source URLs and example in `feature.json`. Run `python3 scripts/refresh_feature.py` to rebuild the saved collection, then run the normal project tests and build. The importer requires openpyxl. Source dates and field definitions appear beside the results.
+
+## Passenger ferry activity
+
+The [Halifax ferry guide](https://coolcode.ca/harbournow/passenger-ferries/halifax/) and [Vancouver SeaBus guide](https://coolcode.ca/harbournow/passenger-ferries/vancouver/) link to agency timetables, service notices and Canadian Hydrographic Service gauge pages. Their dated examples can be opened in the hourly comparison by route, day group, hour and SeaBus season.
+
+The passenger board reads the selected harbour’s published files from [Ferry Counts](https://coolcode.ca/ferrycountss/). Halifax hourly means divide the total boardings in the chosen direction and hour by the count of observed dates represented in those cells. Missing hours are excluded. TransLink supplies seasonal average daily passenger volumes for each hour and direction with separate Saturday and Sunday/holiday groups. Both views show the edition or coverage dates and source retrieval date, and work independently of the AIS collector. These are historical ridership figures. Use the operators’ timetables and notices for travel.

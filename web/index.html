@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
   <meta name="color-scheme" content="light"><meta name="theme-color" content="#123e4b">
-  <title>Halifax and Vancouver ship observations and cruise schedules · Harbour Now</title>
+  <title>Halifax and Vancouver ships, ferry traffic and cruise calls · Harbour Now</title>
   <link rel="stylesheet" href="style.css"><script type="module" src="app.mjs"></script>
   {{VISIT_COUNTER}}
 </head>
@@ -25,6 +25,18 @@
   <div class="workspace"><section class="map-panel" aria-labelledby="map-title"><div class="panel-head"><h2 id="map-title">Harbour map</h2><div class="map-controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="recenter">Reset view</button></div></div><div id="map" role="region" aria-label="Map of observed vessels; equivalent details in the vessel list"><div id="tiles" aria-hidden="true"></div><svg id="overlay" role="img" aria-label="Vessel locations and selected track"></svg><p id="map-empty">Connect a collector to see observed vessels.</p><a class="attribution" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div><p id="boundary-note" class="caption"></p><p class="caption">Teal: current position · amber: observed anchoring · grey: older position. Dashed outline: observation boundary. Map is not for navigation.</p></section>
   <aside class="vessel-panel" aria-labelledby="vessel-title"><div class="panel-head"><h2 id="vessel-title">Vessels</h2><span id="filtered-count"></span></div><div id="vessels"><p class="empty">No observations loaded.</p></div></aside></div>
   <section id="detail" class="detail" hidden aria-live="polite"></section>
+  <section class="events cruise-calls" id="ferry-activity" aria-labelledby="ferry-title">
+    <div class="panel-head"><h2 id="ferry-title">Passenger ferries by local hour</h2></div>
+    <p>Compare typical passenger boardings in opposite directions. The figures describe a historical hour. Use the operator’s timetable for today’s sailings.</p>
+    <p data-ferry="status" role="status">Choose <a href="./passenger-ferries/halifax/">Halifax ferry routes</a> or the <a href="./passenger-ferries/vancouver/">Vancouver SeaBus</a> to explore the published figures.</p>
+    <div class="ferry-fields" data-ferry="controls" hidden>
+      <label>Crossing<select data-ferry="route"></select></label><label>Day group<select data-ferry="day"></select></label>
+      <label>Season<select data-ferry="period"></select></label><label>Local hour<select data-ferry="hour"></select></label>
+    </div>
+    <div class="table-scroll" data-ferry="table" hidden><table><caption data-ferry="caption"></caption><thead><tr><th scope="col">Direction</th><th scope="col">Average passengers</th><th scope="col" data-ferry="dates">Observed dates</th></tr></thead><tbody data-ferry="rows"></tbody></table></div>
+    <nav aria-label="Passenger ferry sources"><a data-ferry="guide" href="./passenger-ferries/halifax/">Halifax ferry route guide</a><a data-ferry="source" href="https://coolcode.ca/ferrycountss/">Ferry Counts</a></nav>
+    <p class="caption" data-ferry="attribution" hidden>Route and arrival data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.</p>
+  </section>
   <section id="cruise-calls" class="events cruise-calls" aria-labelledby="cruise-title">
     <div class="panel-head"><h2 id="cruise-title">Scheduled cruise calls</h2></div>
     <p>See up to five calls from today onward, in port-local time. The published times are plans. The map and movement diary use separately received AIS reports.</p>

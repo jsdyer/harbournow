@@ -1,7 +1,7 @@
 {
   "id": "harbournow",
   "title": "Harbour Now",
-  "description": "Find ships observed around Halifax and Vancouver, view planned cruise calls, and explore recorded harbour movements and time at anchor.",
+  "description": "Find ships observed in Halifax and Vancouver, compare passenger ferry traffic by local hour, and check published cruise calls.",
   "category": "places",
   "tags": [
     "ships",
@@ -12,7 +12,11 @@
     "harbours",
     "anchorage",
     "cruise schedules",
-    "ports"
+    "ports",
+    "passenger ferries",
+    "SeaBus",
+    "Alderney",
+    "Woodside"
   ],
   "icon": "map",
   "url": "/harbournow/",
@@ -21,7 +25,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "A VPS collector records timestamped AIS observations. Port Window separately supplies each port’s last checked cruise schedule and coverage status.",
+    "detail": "A VPS collector records timestamped AIS observations. Ferry Counts supplies historical hourly passenger volumes from Halifax Transit and TransLink. Port Window supplies dated cruise schedules.",
     "cadence": "Continuous AIS observations and daily cruise schedule checks",
     "probes": [
       {

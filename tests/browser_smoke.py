@@ -42,15 +42,34 @@ try:
                        'calls': [] if is_halifax else [{'ship':'Scheduled example', 'date':'2099-05-01',
                                                          'arrival':None, 'departure':'17:00'}]}
             route.fulfill(status=200, json=payload, headers={'Access-Control-Allow-Origin':'*'})
+        def ferry_profile(route):
+            name = route.request.url.rsplit('/',1)[-1]
+            files = {
+                'seabus.json':{'edition':2025,'retrieved':'2026-11-24','entries':{'2025|Fall|MF':{
+                    'Northbound':{'16':875.96},'Southbound':{'16':1052.1}}}},
+                'status.json':{'start':'2026-01-01','end':'2026-01-31','retrieved':'2026-02-01'},
+                'profile.json':[['FerryWH','2026-01',0,8,120,4],['FerryHW','2026-01',0,8,0,2]],
+            }
+            route.fulfill(json=files[name],headers={'Access-Control-Allow-Origin':'*'})
+        page.route('**/ferrycountss/data/*.json',ferry_profile)
         page.route('**/portwindow/data/ports/*.json',schedule)
-        page.goto(url+'/index.html?harbour=vancouver');page.wait_for_selector('#map svg')
+        page.goto(url+'/index.html?harbour=vancouver&hour=16&days=MF&season=2025%7CFall');page.wait_for_selector('#map svg')
         page.get_by_text('Scheduled example',exact=True).wait_for()
+        page.locator('[data-ferry="rows"]').get_by_text('1,052.1').wait_for()
+        assert page.locator('[data-ferry="hour"]').input_value()=='16'
+        assert not page.locator('[data-ferry="dates"]').is_visible()
         assert page.locator('#cruise-calls tbody tr').count()==1
         assert 'Unpublished' in page.locator('#cruise-calls tbody').inner_text()
         page.locator('#harbour').select_option('halifax')
         page.get_by_text('Port Window has no verified call table',exact=False).wait_for()
         assert not page.locator('#cruise-calls table').is_visible()
         assert page.locator('#cruise-calls nav a').first.get_attribute('href').endswith('?port=HAL')
+        page.locator('[data-ferry="route"]').select_option('1')
+        page.locator('[data-ferry="hour"]').select_option('8')
+        assert page.locator('[data-ferry="rows"] tr').last.locator('td').first.inner_text()=='30'
+        assert page.locator('[data-ferry="dates"]').is_visible()
+        page.locator('[data-ferry="day"]').select_option('sun')
+        assert page.locator('[data-ferry="rows"]').get_by_text('No published figure').count()==2
         assert 'Collector not connected' in page.locator('#connection-banner').inner_text()
         page.locator('summary').click();page.locator('#endpoint').fill('https://harbour.example.test')
         page.unroute('**/api/v1/**');page.route('https://harbour.example.test/api/v1/**',mock)
@@ -69,6 +88,7 @@ try:
         default_page=browser.new_page()
         default_errors=[];default_page.on('pageerror',lambda error:default_errors.append(str(error)))
         default_origin=json.loads((ROOT/'web/config.json').read_text())['api_base']
+        default_page.route('**/ferrycountss/data/*.json',ferry_profile)
         default_page.route('**/portwindow/data/ports/*.json',schedule)
         default_page.route(default_origin+'/api/v1/**',mock)
         default_page.goto(url+'/index.html')
