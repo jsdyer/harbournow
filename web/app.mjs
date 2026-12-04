@@ -6,7 +6,7 @@ const NS = 'http://www.w3.org/2000/svg';
 let showSchedule;
 const showFerries = ferryBoard($('ferry-activity'));
 const storageKey = 'coolcode:harbournow:api';
-let config, harbours = [], base = '', harbour, ships = [], events = [], dailyEvents = [], dailyCounts = {}, selected = null, track = [], zoom = 12, center = [0,0], loaded = false, busy = false, requestGeneration = 0;
+let config, harbours = [], base = '', harbour, ships = [], events = null, dailyEvents = [], dailyCounts = {}, selected = null, track = [], zoom = 12, center = [0,0], loaded = false, busy = false, requestGeneration = 0;
 function text(tag, content, className) { const el = document.createElement(tag); el.textContent = content; if (className) el.className = className; return el; }
 function fmt(stamp) {return new Date(stamp * 1000).toLocaleString(undefined, {timeZone: harbour?.timezone || 'UTC',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});}
 function banner(title, message, state='') {const node=$('connection-banner');node.className='notice '+state;node.replaceChildren(text('strong',title),text('p',message));}
@@ -66,16 +66,19 @@ async function selectShip(ship){
 }
 function renderEvents(){
   const body=$('events');body.replaceChildren();const names={entry:'Observed entry',exit:'Observed exit',anchor_observed:'Anchoring observed',anchor_ended:'Anchoring ended'};
+  $('export').disabled=!events?.length;
+  if(events===null){const row=document.createElement('tr'),cell=text('td','No movement history loaded for this period.');cell.colSpan=3;row.append(cell);body.append(row);return;}
   if(!events.length){const row=document.createElement('tr'),cell=text('td',loaded?'No recorded movements for this period.':'No movement history loaded.');cell.colSpan=3;row.append(cell);body.append(row);}
   for(const event of events){const row=document.createElement('tr');row.append(text('td',event.name||event.mmsi),text('td',names[event.kind]||event.kind),text('td',fmt(event.time)));body.append(row);}
 }
 async function refresh(){
   if(!base){$('connection-error').textContent='Add your HTTPS collector address below to load observations.';document.querySelector('.settings').open=true;return;}
-  if(busy)return;busy=true;$('refresh').disabled=true;const generation=requestGeneration;
+  if(busy)return;busy=true;$('refresh').disabled=true;const generation=requestGeneration,hours=$('period').value;
+  const current=()=>generation===requestGeneration&&hours===$('period').value;
   try{
-    const signal=AbortSignal.timeout(15000),id=encodeURIComponent(harbour.id),hours=$('period').value;
+    const signal=AbortSignal.timeout(15000),id=encodeURIComponent(harbour.id);
     const [health, snapshot, movements, day]=await Promise.all([get('health',signal),get(`ships?harbour=${id}`,signal),get(`events?harbour=${id}&hours=${hours}`,signal),hours==='24'?Promise.resolve(null):get(`events?harbour=${id}&hours=24`,signal)]);
-    if(generation!==requestGeneration)return;
+    if(!current())return;
     if(!Array.isArray(snapshot.ships)||!Array.isArray(movements.events))throw new Error('The server did not return Harbour Now observations.');
     ships=snapshot.ships.filter(s=>/^\d{9}$/.test(s.mmsi)&&Number.isFinite(s.lat)&&Number.isFinite(s.lon)&&Number.isFinite(s.position_at));events=movements.events;dailyEvents=day?day.events:events;dailyCounts=(day||movements).counts||{};loaded=true;
     const previous=$('type').value;$('type').replaceChildren(new Option('All types',''));for(const type of [...new Set(ships.map(s=>typeName(s.ship_type)))].sort())$('type').add(new Option(type,type));$('type').value=previous;
@@ -83,13 +86,18 @@ async function refresh(){
     else if(!health.observations_fresh)banner('Waiting for fresh observations',`Feed: ${health.feed?.state||'unknown'}. ${health.last_observation_at?'Last observation '+new Date(health.last_observation_at).toLocaleString()+'.':'No vessel observations have arrived yet.'} Coverage and collection gaps can leave this view incomplete.`,'stale');
     else banner('Observations connected',`Updated ${new Date(snapshot.generated_at).toLocaleTimeString()}. ${health.feed?.state==='connected'?'The collector is receiving AIS observations.':'The stream is reconnecting; recent observations are retained.'}`,'live');
     renderShips();renderEvents();$('connection-error').textContent='';
-  }catch(error){if(generation===requestGeneration){banner('Collector unavailable',`${error.name==='TimeoutError'?'The request timed out.':error.message} ${loaded?'Previously loaded observations remain visible with their original times.':'Check the HTTPS address and the server’s allowed origins.'}`,'stale');ships=ships.map(s=>({...s,stale:Date.now()/1000-s.position_at>900}));renderShips();}}
-  finally{busy=false;$('refresh').disabled=false;if(generation!==requestGeneration&&base)queueMicrotask(refresh);}
+  }catch(error){if(current()){banner('Collector unavailable',`${error.name==='TimeoutError'?'The request timed out.':error.message} ${loaded?'Previously loaded observations remain visible with their original times.':'Check the HTTPS address and the server’s allowed origins.'}`,'stale');ships=ships.map(s=>({...s,stale:Date.now()/1000-s.position_at>900}));renderShips();}}
+  finally{busy=false;$('refresh').disabled=false;if(!current()&&base)queueMicrotask(refresh);}
 }
 async function connect(value,remember){
-  const candidate=endpoint(value);if(!candidate)throw new Error('Enter a collector address.');base=candidate;requestGeneration++;loaded=false;ships=[];events=[];dailyEvents=[];track=[];selected=null;$('detail').hidden=true;
+  const candidate=endpoint(value);if(!candidate)throw new Error('Enter a collector address.');base=candidate;requestGeneration++;loaded=false;ships=[];events=null;dailyEvents=[];track=[];selected=null;$('detail').hidden=true;
+  renderShips();renderEvents();
+  banner('Connecting to the collector','Checking for vessel observations. Ferry counts and cruise schedules load separately.');
   const generation=requestGeneration;
-  const result=await get('harbours',AbortSignal.timeout(12000));if(generation!==requestGeneration)return;if(!Array.isArray(result.harbours)||!result.harbours.length)throw new Error('This server does not expose a Harbour Now harbour list.');
+  let result;
+  try{result=await get('harbours',AbortSignal.timeout(12000));}
+  catch(error){if(generation!==requestGeneration)return;throw error;}
+  if(generation!==requestGeneration)return;if(!Array.isArray(result.harbours)||!result.harbours.length)throw new Error('This server does not expose a Harbour Now harbour list.');
   for(const option of $('period').options)option.disabled=Number(option.value)>Number(result.retention_days||30)*24;
   if($('period').selectedOptions[0]?.disabled)$('period').value='24';
   harbours=result.harbours;const previous=harbour?.id;$('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));harbour=harbours.find(h=>h.id===previous)||harbours[0];$('harbour').value=harbour.id;if(harbour.id!==previous){void showSchedule(harbour.id);void showFerries(harbour.id);}$('boundary-note').textContent=harbour.boundary_note;resetView();
@@ -97,10 +105,15 @@ async function connect(value,remember){
   $('endpoint').value=base;await refresh();
 }
 $('connection-form').addEventListener('submit',async e=>{e.preventDefault();try{await connect($('endpoint').value,$('remember').checked);}catch(error){$('connection-error').textContent=error.message;banner('Unable to connect',error.message,'stale');}});
-$('disconnect').addEventListener('click',()=>{try{localStorage.removeItem(storageKey);}catch{}base='';requestGeneration++;loaded=false;ships=[];events=[];dailyEvents=[];track=[];selected=null;$('endpoint').value='';$('remember').checked=false;$('detail').hidden=true;banner('Collector not connected','Connect an HTTPS Harbour Now collector to see observations. No example ships are shown as live data.');renderShips();renderEvents();});
-$('harbour').addEventListener('change',()=>{requestGeneration++;harbour=harbours.find(h=>h.id===$('harbour').value);const url=new URL(location.href);url.searchParams.set('harbour',harbour.id);history.replaceState(null,'',url);void showSchedule(harbour.id);void showFerries(harbour.id);ships=[];events=[];dailyEvents=[];track=[];selected=null;loaded=false;$('detail').hidden=true;$('boundary-note').textContent=harbour.boundary_note;resetView();renderShips();renderEvents();if(base)refresh();});
+$('disconnect').addEventListener('click',()=>{try{localStorage.removeItem(storageKey);}catch{}base='';requestGeneration++;loaded=false;ships=[];events=null;dailyEvents=[];track=[];selected=null;$('endpoint').value='';$('remember').checked=false;$('detail').hidden=true;banner('Collector not connected','Connect an HTTPS Harbour Now collector to see observations. No example ships are shown as live data.');renderShips();renderEvents();});
+$('harbour').addEventListener('change',()=>{requestGeneration++;harbour=harbours.find(h=>h.id===$('harbour').value);const url=new URL(location.href);url.searchParams.set('harbour',harbour.id);history.replaceState(null,'',url);void showSchedule(harbour.id);void showFerries(harbour.id);ships=[];events=null;dailyEvents=[];track=[];selected=null;loaded=false;$('detail').hidden=true;$('boundary-note').textContent=harbour.boundary_note;resetView();renderShips();renderEvents();if(base)refresh();});
 for(const id of ['search','type','stale'])$(id).addEventListener(id==='search'?'input':'change',renderShips);
-$('refresh').addEventListener('click',()=>{if(harbour){void showSchedule(harbour.id,true);void showFerries(harbour.id,true);}refresh();});$('period').addEventListener('change',refresh);$('recenter').addEventListener('click',resetView);
+$('refresh').addEventListener('click',()=>{if(harbour){void showSchedule(harbour.id,true);void showFerries(harbour.id,true);}refresh();});$('period').addEventListener('change',()=>{
+  // Keep the independent 24-hour counters. Only the selected diary and CSV expire.
+  events=null;
+  renderEvents();
+  if(base)refresh();
+});$('recenter').addEventListener('click',resetView);
 for(const [id,delta]of [['zoom-in',1],['zoom-out',-1]])$(id).addEventListener('click',()=>{const next=Math.max(9,Math.min(16,zoom+delta));center=center.map(v=>v*2**(next-zoom));zoom=next;renderMap();});
 let drag=null;$('map').addEventListener('pointerdown',e=>{if(e.target.closest('a')||e.target.classList?.contains('vessel'))return;drag={x:e.clientX,y:e.clientY,center:[...center]};$('map').setPointerCapture(e.pointerId);});$('map').addEventListener('pointermove',e=>{if(drag){center=[drag.center[0]-e.clientX+drag.x,drag.center[1]-e.clientY+drag.y];renderMap();}});$('map').addEventListener('pointerup',()=>{drag=null;});$('map').addEventListener('pointercancel',()=>{drag=null;});
 $('export').addEventListener('click',()=>{const rows=[['MMSI','Vessel','Observation','UTC time','Harbour'],...events.map(e=>[e.mmsi,e.name,e.kind,new Date(e.time*1000).toISOString(),harbour.name])];const url=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`harbournow-${harbour.id}-movements.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
@@ -122,7 +135,8 @@ try{
   }
   else if(location.hostname!=='coolcode.ca'&&location.hostname!=='jsdyer.github.io'&&location.pathname==='/'){
     // The same Docker service also serves the frontend; an unavailable route stays offline.
-    try{await connect(location.origin,false);}catch{}
+    try{await connect(location.origin,false);}catch{base='';banner('Collector not connected','Connect a collector to see observations.');renderShips();}
   }
+  else {banner('Collector not connected','Connect a collector to see observations. Ferry counts and cruise schedules load separately.');renderShips();}
   setInterval(()=>{if(base&&!document.hidden)refresh();},Math.max(30,config.refresh_seconds)*1000);
 }catch(error){banner('Configuration could not be loaded',error.message,'stale');}

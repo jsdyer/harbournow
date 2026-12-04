@@ -20,7 +20,7 @@ Select a local hour to compare historical passenger ferry traffic in both direct
 
 - Responsive map with OpenStreetMap tiles, selectable vessels, zoom/pan and tracks.
 - Name/MMSI/callsign/destination search, vessel-type filters and explicit stale observations.
-- Movement diary, 24-hour / 7-day / 30-day views and CSV export.
+- Movement diary, 24-hour / 7-day / 30-day views and CSV export. Changing the period clears the previous rows and disables the CSV until records for the selected period arrive. The harbour counters always cover 24 hours.
 - One compressed AISStream WebSocket for all configured areas; exponential reconnect backoff.
 - Server-side SQLite storage, bounded read-only JSON API, retention cleanup and Docker health check.
 - No visitor accounts or browser-exposed service key.

@@ -16,7 +16,7 @@ class BuildTests(unittest.TestCase):
         self.assertFalse((output/'collector').exists())
         page=(output/'index.html').read_text()
         self.assertNotIn('{{',page)
-        self.assertIn('Collector not connected',page)
+        self.assertIn('Loading harbour settings',page)
         self.assertIn('canonical',page)
         self.assertIn('https://coolcode.ca/harbournow/',page)
 

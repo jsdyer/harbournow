@@ -76,6 +76,21 @@ try:
         page.get_by_role('button',name='Connect',exact=True).click()
         page.wait_for_selector('.vessel-row')
         assert page.locator('#count').inner_text()=='1'
+        # Switch periods while the first response is pending. A late response
+        # must never supply rows or an export for a different selected period.
+        held=[]
+        page.route('**/events?*hours=168',lambda route:held.append(route))
+        page.route('**/events?*hours=720',lambda route:route.fulfill(
+            json={'events':[{'name':'MONTH ONLY','kind':'entry','time':now,'mmsi':'123456789'}]},
+            headers={'Access-Control-Allow-Origin':'*'}))
+        with page.expect_request('**/events?*hours=168'):
+            page.select_option('#period','168')
+        page.select_option('#period','720')
+        assert 'TEST VESSEL' not in page.inner_text('#events')
+        assert page.locator('#export').is_disabled()
+        mock(held[0])
+        page.locator('#events').get_by_text('MONTH ONLY').wait_for()
+        assert page.locator('#export').is_enabled()
         page.locator('.vessel-row').click()
         assert page.locator('#detail h2').inner_text()=='TEST VESSEL <script>'
         page.locator('#search').fill('not present');assert page.locator('.vessel-row').count()==0
