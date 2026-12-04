@@ -101,6 +101,8 @@ See [VPS instructions](docs/VPS.md) for install, TLS, monitoring, upgrades and b
 
 ## Canadian registered vessels by name or official number
 
+The register table, static examples and matched vessel details show the year portion of four-digit years and six-digit year/month fields. Missing or unrecognized values have no displayed year. Both JSON downloads preserve the original Transport Canada values.
+
 Search Transport Canada’s large and small commercial vessel registers by official number. For large vessels, also search recorded names, IMO numbers or ports of registry. [Open the collection](https://coolcode.ca/harbournow/vessel-register/).
 
 Edit the source URLs and example in `feature.json`. Run `python3 scripts/refresh_feature.py` to rebuild the saved collection, then run the normal project tests and build. The importer requires openpyxl. Source dates and field definitions appear beside the results.

@@ -25,6 +25,16 @@ def mock(route):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
+        register=browser.new_page(viewport={'width':320,'height':740})
+        register.route('**/records.json',lambda route:route.fulfill(json={
+            'columns':['Vessel name or official number','Register','Official number','IMO number','Year built'],
+            'facet':1,'link':None,'rows':[['Example','Large','123456','','199100']]}))
+        register.goto(url+'/vessel-register/?q=123456')
+        year=register.locator('#rows td[data-label="Year built"]').first
+        register.wait_for_function("document.getElementById('status').textContent.includes('1 match ·')")
+        assert year.inner_text() == '1991' and year.get_attribute('title') == 'Register value 199100'
+        assert register.evaluate('document.querySelector(".scroll").scrollWidth <= document.querySelector(".scroll").clientWidth')
+        register.close()
         page=browser.new_page(viewport={'width':1440,'height':1000})
         errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
         offline_config=json.loads((ROOT/'web/config.json').read_text());offline_config['api_base']=''

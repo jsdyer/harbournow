@@ -1,3 +1,4 @@
+import {buildYear} from './year.mjs';
 const $=id=>document.getElementById(id);
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const params=new URLSearchParams(location.search);
@@ -17,12 +18,17 @@ async function start(){
       row.forEach((v,i)=>{
         if(i===data.link)return;
         const td=document.createElement('td');
-        if(i===0&&data.link!=null&&/^https:\/\//i.test(row[data.link])){const a=document.createElement('a');a.href=row[data.link];a.textContent=v;td.append(a);}
+        td.dataset.label=data.columns[i];
+        if(data.columns[i]==='Year built'){
+          if(v)td.title='Register value '+v;
+          td.textContent=buildYear(v)||'—';
+        }
+        else if(i===0&&data.link!=null&&/^https:\/\//i.test(row[data.link])){const a=document.createElement('a');a.href=row[data.link];a.textContent=v;td.append(a);}
         else td.textContent=v===''||v==null?'—':String(v);
         tr.append(td);
       });body.append(tr);
     }
-    $('status').textContent=found.length?found.length.toLocaleString('en-CA')+' matches · Showing '+(page*35+1)+'–'+Math.min((page+1)*35,found.length):'No records match these filters.';
+    $('status').textContent=found.length?found.length.toLocaleString('en-CA')+(found.length===1?' match':' matches')+' · Showing '+(page*35+1)+'–'+Math.min((page+1)*35,found.length):'No records match these filters.';
     $('prev').disabled=(page===0);$('next').disabled=((page+1)*35>=found.length);
   }
   function search(update){

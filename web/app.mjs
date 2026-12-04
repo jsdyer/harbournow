@@ -1,3 +1,4 @@
+import {buildYear} from './vessel-register/year.mjs';
 import {ferryBoard} from './ferries.mjs';
 import {cruiseBoard} from './schedule.mjs';
 import {harbourZone, endpoint, typeName, duration, project, filterShips, segmentTrack, csv} from './core.mjs';
@@ -54,7 +55,7 @@ async function addRegistry(ship,detail) {
   if (!record || selected!==ship.mmsi) return;
   const box=document.createElement('section'), a=text('a','Transport Canada registration record');
   a.href='./vessel-register/?'+new URLSearchParams({q:record[2]});
-  box.append(text('h3','Canadian vessel registry'),text('p',[record[0],'Official number '+record[2],'Matched IMO '+record[3],record[4]&&'Built '+record[4],record[5]&&'Port of registry '+record[5],record[6]&&'Gross tonnage '+record[6]].filter(Boolean).join(' · ')),a);detail.append(box);
+  box.append(text('h3','Canadian vessel registry'),text('p',[record[0],'Official number '+record[2],'Matched IMO '+record[3],buildYear(record[4])&&'Built '+buildYear(record[4]),record[5]&&'Port of registry '+record[5],record[6]&&'Gross tonnage '+record[6]].filter(Boolean).join(' · ')),a);detail.append(box);
 }
 async function selectShip(ship){
   selected=ship.mmsi;track=[];renderShips();$('detail').hidden=false;const detail=$('detail');detail.replaceChildren(text('h2',ship.name||`Vessel ${ship.mmsi}`));

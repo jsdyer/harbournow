@@ -5,8 +5,15 @@ import unittest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 from build import build
+from feature_io import build_year
 
 class BuildTests(unittest.TestCase):
+    def test_static_years(self):
+        self.assertEqual(build_year("199100"), "1991")
+        self.assertEqual(build_year("202505"), "2025")
+        self.assertEqual(build_year("2018"), "2018")
+        self.assertEqual(build_year("2023058.0"), "")
+
     def test_public_bundle_excludes_backend_and_credentials(self):
         build()
         output=ROOT/'dist'

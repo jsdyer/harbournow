@@ -3,6 +3,7 @@ from datetime import datetime,timezone
 from html import escape
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -37,13 +38,27 @@ def refresh(collect):
         status_file.write_text(json.dumps({'checked_at': checked_at, 'records': len(rows), 'period': period}, ensure_ascii=False) + '\n')
         build_feature(ROOT)
 
+def build_year(raw):
+    match = re.fullmatch(r"([12][0-9]{3})(?:0[0-9]|1[0-2])?", str(raw))
+    return match[1] if match else ""
+
+
 def build_feature(root):
     cfg=json.loads((root/'feature.json').read_text());folder=root/'web'/cfg['route']; data=json.loads((folder/'records.json').read_text())
     def esc(t):return escape(str(t),quote=True)
     rows=data['rows']; selected=[r for r in rows if cfg.get('example','').casefold() in ' '.join(map(str,r)).casefold()]
     if not selected:raise ValueError('The configured example has no published records')
     def cells(r):
-        return ''.join('<td>'+esc(v if v not in ('',None) else '—')+'</td>' for i,v in enumerate(r) if i!=data.get('link'))
+        cells_html = []
+        for i, raw in enumerate(r):
+            if i == data.get('link'):
+                continue
+            label = cfg['columns'][i]
+            year = label == 'Year built'
+            value = build_year(raw) if year else raw
+            title = f' title="Register value {esc(raw)}"' if year and raw else ''
+            cells_html.append(f'<td data-label="{esc(label)}"{title}>{esc(value or "—")}</td>')
+        return ''.join(cells_html)
     heading=''.join('<th>'+esc(c)+'</th>' for i,c in enumerate(cfg['columns']) if i!=data.get('link'))
     source_links=' · '.join(f'<a href="{esc(url)}">{esc(name)}</a>' for name,url in cfg['sources'])
     canonical='https://coolcode.ca/'+cfg['repo']+'/'+cfg['route']+'/'
