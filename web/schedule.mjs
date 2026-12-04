@@ -1,9 +1,10 @@
+import {harbourZone} from './core.mjs';
 const PORT_WINDOW = 'https://coolcode.ca/portwindow/';
 const DAY = 24 * 60 * 60 * 1000;
 
 function localDate(now, timezone) {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: harbourZone(timezone, now), year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(now);
   const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
   return [fields.year, fields.month, fields.day].join('-');
@@ -26,7 +27,7 @@ function day(value) {
 
 function localStamp(value, zone) {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: zone, year: 'numeric', month: 'short', day: 'numeric',
+    timeZone: harbourZone(zone, new Date(value)), year: 'numeric', month: 'short', day: 'numeric',
     hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   }).format(new Date(value));
 }

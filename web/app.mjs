@@ -1,6 +1,6 @@
 import {ferryBoard} from './ferries.mjs';
 import {cruiseBoard} from './schedule.mjs';
-import {endpoint, typeName, duration, project, filterShips, segmentTrack, csv} from './core.mjs';
+import {harbourZone, endpoint, typeName, duration, project, filterShips, segmentTrack, csv} from './core.mjs';
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 let showSchedule;
@@ -8,7 +8,7 @@ const showFerries = ferryBoard($('ferry-activity'));
 const storageKey = 'coolcode:harbournow:api';
 let config, harbours = [], base = '', harbour, ships = [], events = null, dailyEvents = [], dailyCounts = {}, selected = null, track = [], zoom = 12, center = [0,0], loaded = false, busy = false, requestGeneration = 0;
 function text(tag, content, className) { const el = document.createElement(tag); el.textContent = content; if (className) el.className = className; return el; }
-function fmt(stamp) {return new Date(stamp * 1000).toLocaleString(undefined, {timeZone: harbour?.timezone || 'UTC',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});}
+function fmt(stamp) {return new Date(stamp * 1000).toLocaleString(undefined, {timeZone: harbourZone(harbour?.timezone || 'UTC',new Date(stamp*1000)),month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});}
 function banner(title, message, state='') {const node=$('connection-banner');node.className='notice '+state;node.replaceChildren(text('strong',title),text('p',message));}
 async function get(path, signal) { const r = await fetch(base + '/api/v1/' + path, {signal, credentials:'omit', referrerPolicy:'no-referrer'}); if (!r.ok) throw new Error(`The collector returned HTTP ${r.status}.`); const json=await r.json();if(!json || typeof json!=='object') throw new Error('The collector response was not valid.'); return json; }
 function resetView(){zoom=harbour.zoom;center=project(...harbour.center,zoom);renderMap();}
@@ -83,8 +83,8 @@ async function refresh(){
     ships=snapshot.ships.filter(s=>/^\d{9}$/.test(s.mmsi)&&Number.isFinite(s.lat)&&Number.isFinite(s.lon)&&Number.isFinite(s.position_at));events=movements.events;dailyEvents=day?day.events:events;dailyCounts=(day||movements).counts||{};loaded=true;
     const previous=$('type').value;$('type').replaceChildren(new Option('All types',''));for(const type of [...new Set(ships.map(s=>typeName(s.ship_type)))].sort())$('type').add(new Option(type,type));$('type').value=previous;
     if(!health.configured)banner('Collector needs its AISStream key','The server is reachable, but its server-side AISSTREAM_API_KEY is not configured.','stale');
-    else if(!health.observations_fresh)banner('Waiting for fresh observations',`Feed: ${health.feed?.state||'unknown'}. ${health.last_observation_at?'Last observation '+new Date(health.last_observation_at).toLocaleString()+'.':'No vessel observations have arrived yet.'} Coverage and collection gaps can leave this view incomplete.`,'stale');
-    else banner('Observations connected',`Updated ${new Date(snapshot.generated_at).toLocaleTimeString()}. ${health.feed?.state==='connected'?'The collector is receiving AIS observations.':'The stream is reconnecting; recent observations are retained.'}`,'live');
+    else if(!health.observations_fresh)banner('Waiting for fresh observations',`Feed: ${health.feed?.state||'unknown'}. ${health.last_observation_at?'Last observation '+fmt(Date.parse(health.last_observation_at)/1000)+'.':'No vessel observations have arrived yet.'} Coverage and collection gaps can leave this view incomplete.`,'stale');
+    else banner('Observations connected',`Updated ${fmt(Date.parse(snapshot.generated_at)/1000)}. ${health.feed?.state==='connected'?'The collector is receiving AIS observations.':'The stream is reconnecting; recent observations are retained.'}`,'live');
     renderShips();renderEvents();$('connection-error').textContent='';
   }catch(error){if(current()){banner('Collector unavailable',`${error.name==='TimeoutError'?'The request timed out.':error.message} ${loaded?'Previously loaded observations remain visible with their original times.':'Check the HTTPS address and the server’s allowed origins.'}`,'stale');ships=ships.map(s=>({...s,stale:Date.now()/1000-s.position_at>900}));renderShips();}}
   finally{busy=false;$('refresh').disabled=false;if(!current()&&base)queueMicrotask(refresh);}

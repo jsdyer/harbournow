@@ -1,3 +1,11 @@
+// Older browser time zone tables still move Vancouver back in November.
+// https://news.gov.bc.ca/releases/2026AG0013-000209
+const pacificChange = Date.parse('2026-03-08T10:00:00Z');
+export function harbourZone(zone, instant) {
+  return zone === 'America/Vancouver' && instant.getTime() >= pacificChange
+    ? 'Etc/GMT+7' : zone; // IANA Etc signs are reversed. This is UTC−7.
+}
+
 export function endpoint(value, origin = globalThis.location?.origin || 'https://coolcode.ca') {
   const text = String(value || '').trim();
   if (!text) return '';

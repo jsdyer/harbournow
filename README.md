@@ -31,6 +31,8 @@ The cruise board loads only the selected port’s compact file from [Port Window
 
 Use [Halifax](https://coolcode.ca/harbournow/?harbour=halifax) or [Vancouver](https://coolcode.ca/harbournow/?harbour=vancouver) for a preselected port. To add a scheduled harbour, add its ID to `web/config.json` under `cruise_ports` with a matching Port Window code, publisher/source URL and terminal label/URL. Port Window creates `data/ports/CODE.json` from its existing daily collection. A harbour without a mapping continues working as an AIS map. This integration adds no key and no second collector.
 
+Harbour timestamps, cruise date filtering and the initial ferry hour use local port time. Vancouver follows [year-round UTC−7 after the March 2026 change](https://news.gov.bc.ca/releases/2026AG0013-000209), including in browsers with older time zone tables. Movement CSV timestamps remain UTC.
+
 ## Data and interpretation
 
 [AISStream](https://aisstream.io/documentation) aggregates AIS observations. Receiver coverage varies and the service has no delivery/uptime guarantee. Not all vessels transmit AIS, not all transmissions are received, and destinations are vessel-reported text. This tool is not for navigation.

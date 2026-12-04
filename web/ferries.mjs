@@ -1,3 +1,4 @@
+import {harbourZone} from './core.mjs';
 const root = 'https://coolcode.ca/ferrycountss/data/';
 const routes = {
   halifax: [
@@ -96,7 +97,8 @@ export function ferryBoard(rootNode) {
     if (id !== previous) {
       fields.route.replaceChildren(...routes[id].map(([name],i) => new Option(name, i)));
       fields.day.replaceChildren(...days[id].map(([label,value]) => new Option(label,value)));
-      fields.hour.value = String(Number(new Intl.DateTimeFormat('en-CA', {timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())));
+      const now = new Date();
+      fields.hour.value = String(Number(new Intl.DateTimeFormat('en-CA', {timeZone:harbourZone(zone,now),hour:'2-digit',hourCycle:'h23'}).format(now)));
     }
     if (preset) {
       if (isHalifax && initial.get('ferry') === 'woodside') fields.route.value = '1';
