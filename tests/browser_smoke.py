@@ -104,11 +104,15 @@ try:
         page.locator('[data-ferry="day"]').select_option('sun')
         assert page.locator('[data-ferry="rows"]').get_by_text('No published figure').count()==2
         assert 'Collector not connected' in page.locator('#connection-banner').inner_text()
-        page.locator('summary').click();page.locator('#endpoint').fill('https://harbour.example.test')
+        page.click('#mix-example summary')
+        page.wait_for_function("document.getElementById('mix-saved').textContent.includes('88 of 259')")
+        page.click('#mix-example summary')
+        page.locator('.settings summary').click();page.locator('#endpoint').fill('https://harbour.example.test')
         page.unroute('**/api/v1/**');page.route('https://harbour.example.test/api/v1/**',mock)
         page.get_by_role('button',name='Connect',exact=True).click()
         page.wait_for_selector('.vessel-row')
         assert page.locator('#count').inner_text()=='1'
+        assert 'Cargo' in page.inner_text('#mix-live') and '1 of 1' in page.inner_text('#mix-live')
         # Switch periods while the first response is pending. A late response
         # must never supply rows or an export for a different selected period.
         held=[]
@@ -127,6 +131,7 @@ try:
         page.locator('.vessel-row').click()
         assert page.locator('#detail h2').inner_text()=='TEST VESSEL <script>'
         page.locator('#search').fill('not present');assert page.locator('.vessel-row').count()==0
+        assert 'No matching' in page.inner_text('#mix-live')
         page.locator('#search').fill('');assert page.locator('.vessel-row').count()==1
         (ROOT/'browser-checks').mkdir(exist_ok=True)
         page.screenshot(path=str(ROOT/'browser-checks/desktop.png'),full_page=True)

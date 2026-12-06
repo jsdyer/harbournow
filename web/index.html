@@ -5,8 +5,9 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <meta name="color-scheme" content="light"><meta name="theme-color" content="#123e4b">
   <title>Halifax and Vancouver ships, ferry traffic and cruise calls · Harbour Now</title>
-  <link rel="stylesheet" href="style.css"><script type="module" src="app.mjs"></script>
+  <link rel="stylesheet" href="style.css"><script type="module" src="app.mjs?v=mix"></script>
   {{VISIT_COUNTER}}
+<link rel="stylesheet" href="./type-mix.css">
 </head>
 <body data-tool-id="{{TOOL_ID}}">
 <a class="skip" href="#main">Skip to harbour explorer</a>
@@ -22,7 +23,12 @@
     <label class="check"><input id="stale" type="checkbox">Show older positions</label>
   </section>
   <section class="stats" aria-label="Observation totals"><div><span id="count">—</span><p>recent vessels</p></div><div><span id="anchor-count">—</span><p>observed at anchor</p></div><div><span id="entry-count">—</span><p>entries · past 24 hours</p></div><div><span id="exit-count">—</span><p>exits · past 24 hours</p></div></section>
-  <div class="workspace"><section class="map-panel" aria-labelledby="map-title"><div class="panel-head"><h2 id="map-title">Harbour map</h2><div class="map-controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="recenter">Reset view</button></div></div><div id="map" role="region" aria-label="Map of observed vessels; equivalent details in the vessel list"><div id="tiles" aria-hidden="true"></div><svg id="overlay" role="img" aria-label="Vessel locations and selected track"></svg><p id="map-empty">Checking for observations.</p><a class="attribution" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div><p id="boundary-note" class="caption"></p><p class="caption">Teal: current position · amber: observed anchoring · grey: older position. Dashed outline: observation boundary. Map is not for navigation.</p></section>
+  <section id="type-mix" aria-labelledby="mix-title"><h2 id="mix-title">Are these vessels working or out for pleasure?</h2>
+<p id="mix-caption">Counts appear when the collector supplies vessel positions.</p><div id="mix-live"></div>
+<p>AIS reports a vessel type. Pleasure craft have their own code (37). Sailing vessels (36) can be privately or commercially operated. A tug can be tied up and a fishing vessel can be in transit. These counts cannot establish what crews are doing. Receiver coverage varies. A single view cannot establish what is typical.</p>
+<details id="mix-example"><summary>Compare saved Halifax and Vancouver examples from December 6, 2026</summary>
+<div id="mix-saved">Opening the saved examples…</div><p><a href="./type-example.json">Saved type counts and sources (JSON)</a> · <a href="https://navcen.uscg.gov/sites/default/files/pdf/AIS/USCG_Encoding_Guide_7_1_26.pdf">Coast Guard AIS type guide (PDF)</a></p></details></section>
+<div class="workspace"><section class="map-panel" aria-labelledby="map-title"><div class="panel-head"><h2 id="map-title">Harbour map</h2><div class="map-controls"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="recenter">Reset view</button></div></div><div id="map" role="region" aria-label="Map of observed vessels; equivalent details in the vessel list"><div id="tiles" aria-hidden="true"></div><svg id="overlay" role="img" aria-label="Vessel locations and selected track"></svg><p id="map-empty">Checking for observations.</p><a class="attribution" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div><p id="boundary-note" class="caption"></p><p class="caption">Teal: current position · amber: observed anchoring · grey: older position. Dashed outline: observation boundary. Map is not for navigation.</p></section>
   <aside class="vessel-panel" aria-labelledby="vessel-title"><div class="panel-head"><h2 id="vessel-title">Vessels</h2><span id="filtered-count"></span></div><div id="vessels"><p class="empty">No observations loaded.</p></div></aside></div>
   <section id="detail" class="detail" hidden aria-live="polite"></section>
   <section class="events cruise-calls" id="ferry-activity" aria-labelledby="ferry-title">

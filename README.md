@@ -12,6 +12,7 @@ AIS receiver coverage. Disconnected or stale states are explicit; the page never
 presents example ships as real observations.
 
 <!-- coolcode:guide -->
+Compare the reported types in your filtered list with two saved December 2026 examples. A type can suggest a common use, but the observations cannot establish the purpose of a trip.
 Select a local hour to compare historical passenger ferry traffic in both directions, or choose Halifax or Vancouver to see scheduled cruise calls and terminal schedule links, search a vessel name or MMSI, and select a ship for details and its recorded track. Older positions are hidden initially; enable “Show older positions” to inspect them with their original timestamps. Entries/exits require consecutive observations across a configurable boundary, and a first sighting is not an arrival. “Time observed at anchor” begins after compatible observations in an approximate anchorage zone and resets after a long gap. Connect the HTTPS address of an installed Harbour Now collector under “Connect a collector”; never enter the AISStream key in the browser.
  Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.
 <!-- /coolcode:guide -->
@@ -62,6 +63,11 @@ DATABASE_PATH=./data/harbournow.sqlite PORT=8090 python3 -m collector.app
 Open `http://localhost:8090/` for the collector-hosted interface. It detects the same-origin API automatically. To exercise only the Pages frontend, use the static server and enter `http://localhost:8090` in “Connect a collector”; include the static origin in `ALLOWED_ORIGINS` first.
 
 ## Expand or customize
+
+The type breakdown counts each identifier in the current filtered list once. Unknowns stay in the denominator. See `web/type-mix.mjs` for the category rules. Review the US Coast Guard AIS encoding guide before changing type labels. Keep sailing, pleasure and missing codes separate. The breakdown follows the older-position switch and excludes scheduled calls and historical ferry counts.
+
+The dated examples at `#type-mix` are separate from current observations. `web/type-example.json` preserves aggregate counts, times and source links. To add a sample, capture a response from the linked public endpoint, keep the recent positions and count the AIS ship type codes. Store only totals by code, place, source and timestamp. Keep the original examples, review dates in the page and guide, and run the tests and build before publishing. Changing categories can change group labels for saved examples. The raw counts remain available.
+
 
 Edit `config/harbours.json`. Add an object with a unique `id`, `name`, IANA `timezone`, map `center` and `zoom`, `subscription_bbox` (two `[latitude,longitude]` corners), and `boundary`/`anchorage` polygons. Keep subscription boxes wider than the observation boundary so crossings can be observed. Polygon edges use straight segments in latitude/longitude; antimeridian regions are not supported. The test suite exercises a third configured harbour.
 

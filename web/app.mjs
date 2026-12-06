@@ -1,9 +1,12 @@
+import {showMix,examples} from './type-mix.mjs';
 import {buildYear} from './vessel-register/year.mjs';
 import {ferryBoard} from './ferries.mjs';
 import {cruiseBoard} from './schedule.mjs';
 import {harbourZone, endpoint, typeName, duration, project, filterShips, segmentTrack, csv} from './core.mjs';
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
+let generated='';
+examples(()=>null);
 let showSchedule;
 const showFerries = ferryBoard($('ferry-activity'));
 const storageKey = 'coolcode:harbournow:api';
@@ -41,6 +44,12 @@ function renderMap(){
 function visibleShips(){return filterShips(ships,$('search').value,$('type').value,$('stale').checked);}
 function renderShips(){
   const shown=visibleShips();$('filtered-count').textContent=`${shown.length} shown`;$('vessels').replaceChildren();
+  if(loaded){
+    const older=shown.filter(s=>s.stale).length;
+    showMix(shown.map(s=>s.ship_type),null,harbour.name+' · Snapshot '+generated+'. One count per vessel identifier in the filtered list, including unknown types. '+older+' older positions included. Bars show shares of the list.');
+  }else{
+    $('mix-live').replaceChildren();$('mix-caption').textContent='Counts appear when the collector supplies vessel positions.';
+  }
   if(!shown.length)$('vessels').append(text('p',loaded?'No matching observations.':'No observations loaded.','empty'));
   for(const ship of shown){
     const row=text('button','','vessel-row'+(ship.mmsi===selected?' selected':''));row.type='button';row.append(text('strong',ship.name||`MMSI ${ship.mmsi}`),text('span',`${typeName(ship.ship_type)} · ${ship.speed==null?'speed unknown':ship.speed.toFixed(1)+' kn'}`),text('span',`${ship.stale?'Older position · ':''}${duration(Date.now()/1000-ship.position_at)} ago`));if(ship.state?.anchored&&!ship.stale)row.append(text('span',`At anchor · ${duration(Date.now()/1000-ship.state.anchor_since)} observed`,'anchor'));row.addEventListener('click',()=>selectShip(ship));$('vessels').append(row);
@@ -81,7 +90,13 @@ async function refresh(){
     const [health, snapshot, movements, day]=await Promise.all([get('health',signal),get(`ships?harbour=${id}`,signal),get(`events?harbour=${id}&hours=${hours}`,signal),hours==='24'?Promise.resolve(null):get(`events?harbour=${id}&hours=24`,signal)]);
     if(!current())return;
     if(!Array.isArray(snapshot.ships)||!Array.isArray(movements.events))throw new Error('The server did not return Harbour Now observations.');
-    ships=snapshot.ships.filter(s=>/^\d{9}$/.test(s.mmsi)&&Number.isFinite(s.lat)&&Number.isFinite(s.lon)&&Number.isFinite(s.position_at));events=movements.events;dailyEvents=day?day.events:events;dailyCounts=(day||movements).counts||{};loaded=true;
+    generated=Number.isFinite(Date.parse(snapshot.generated_at))?new Date(snapshot.generated_at).toISOString().slice(0,19).replace('T',' ')+' UTC':'time unavailable';
+    const latest=new Map();
+    for(const s of snapshot.ships){
+      if(!/^\d{9}$/.test(s.mmsi)||!Number.isFinite(s.lat)||!Number.isFinite(s.lon)||!Number.isFinite(s.position_at))continue;
+      if(!latest.has(s.mmsi)||s.position_at>latest.get(s.mmsi).position_at)latest.set(s.mmsi,s);
+    }
+    ships=[...latest.values()];events=movements.events;dailyEvents=day?day.events:events;dailyCounts=(day||movements).counts||{};loaded=true;
     const previous=$('type').value;$('type').replaceChildren(new Option('All types',''));for(const type of [...new Set(ships.map(s=>typeName(s.ship_type)))].sort())$('type').add(new Option(type,type));$('type').value=previous;
     if(!health.configured)banner('Collector needs its AISStream key','The server is reachable, but its server-side AISSTREAM_API_KEY is not configured.','stale');
     else if(!health.observations_fresh)banner('Waiting for fresh observations',`Feed: ${health.feed?.state||'unknown'}. ${health.last_observation_at?'Last observation '+fmt(Date.parse(health.last_observation_at)/1000)+'.':'No vessel observations have arrived yet.'} Coverage and collection gaps can leave this view incomplete.`,'stale');

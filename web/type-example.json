@@ -1,0 +1,61 @@
+{
+  "method": "Count each vessel identifier in the named collector snapshot where stale is false. The live source changes. Only AIS ship type totals are retained. Zero means unspecified.",
+  "credit": "Harbour Now collector \u00b7 AISStream observations",
+  "samples": [
+    {
+      "place": "Halifax",
+      "source": "https://harbour.hackme.ca/api/v1/ships?harbour=halifax",
+      "generated": "2026-12-06T18:39:26.417481Z",
+      "counts": {
+        "52": 8,
+        "51": 3,
+        "31": 2,
+        "55": 2,
+        "50": 2,
+        "90": 2,
+        "99": 2,
+        "56": 1,
+        "71": 1,
+        "60": 1,
+        "70": 1,
+        "36": 1,
+        "34": 1
+      }
+    },
+    {
+      "place": "Vancouver",
+      "source": "https://harbour.hackme.ca/api/v1/ships?harbour=vancouver",
+      "generated": "2026-12-06T18:39:35.380649Z",
+      "counts": {
+        "37": 88,
+        "52": 47,
+        "36": 23,
+        "70": 19,
+        "31": 17,
+        "60": 16,
+        "30": 9,
+        "51": 5,
+        "80": 4,
+        "71": 4,
+        "0": 3,
+        "90": 3,
+        "50": 2,
+        "89": 2,
+        "33": 2,
+        "99": 2,
+        "53": 2,
+        "40": 1,
+        "32": 1,
+        "57": 1,
+        "56": 1,
+        "67": 1,
+        "82": 1,
+        "58": 1,
+        "69": 1,
+        "79": 1,
+        "34": 1,
+        "39": 1
+      }
+    }
+  ]
+}
