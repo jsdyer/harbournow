@@ -99,7 +99,9 @@ All endpoints are GET/HEAD and return JSON. Parameters are bounded; invalid valu
 
 See [VPS instructions](docs/VPS.md) for install, TLS, monitoring, upgrades and backups.
 
-## Canadian registered vessels by name or official number
+## Canadian vessel registry search
+
+Choose a field to distinguish names, ports and exact identifiers. For example, [look up Bluenose II by official number](https://coolcode.ca/harbournow/vessel-register/?field=official&q=320756). The number in each result links to a repeatable search. The query, register and field travel in the page URL. The HTML example and page title come from feature.json and scripts/feature.html. After editing either, run `cd scripts && python -c "from feature_io import ROOT, build_feature; build_feature(ROOT)"` and commit web/vessel-register/index.html with the source changes.
 
 The register table, static examples and matched vessel details show the year portion of four-digit years and six-digit year/month fields. Missing or unrecognized values have no displayed year. Both JSON downloads preserve the original Transport Canada values.
 

@@ -34,6 +34,12 @@ try:
         register.wait_for_function("document.getElementById('status').textContent.includes('1 match ·')")
         assert year.inner_text() == '1991' and year.get_attribute('title') == 'Register value 199100'
         assert register.evaluate('document.querySelector(".scroll").scrollWidth <= document.querySelector(".scroll").clientWidth')
+        register.locator('#rows a').first.click()
+        register.wait_for_function("document.querySelector('#field').value==='official'")
+        register.locator('#field').select_option('imo')
+        assert 'No records' in register.locator('#status').inner_text()
+        register.locator('#clear').click()
+        assert register.locator('#field').input_value()==''
         register.close()
         page=browser.new_page(viewport={'width':1440,'height':1000})
         errors=[];page.on('pageerror',lambda error:errors.append(str(error)))

@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 import shutil
 import tempfile
+from urllib.parse import quote_plus
 from urllib.request import Request,urlopen
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -63,6 +64,6 @@ def build_feature(root):
     source_links=' · '.join(f'<a href="{esc(url)}">{esc(name)}</a>' for name,url in cfg['sources'])
     canonical='https://coolcode.ca/'+cfg['repo']+'/'+cfg['route']+'/'
     html=(root/'scripts/feature.html').read_text()
-    values={'title':esc(cfg['title']),'description':esc(cfg['description']),'note':esc(cfg['note']),'canonical':canonical,'repo':cfg['repo'],'parent':esc(cfg['parent']),'period':esc(data['period']),'checked':esc(data['checked']),'count':f'{len(rows):,}','heading':heading,'rows':''.join('<tr>'+cells(row)+'</tr>' for row in selected[:12]),'label':esc(cfg['columns'][cfg['facet']]),'example':esc(cfg['example']),'sources':source_links}
+    values={'example_url':quote_plus(cfg['example']),'title':esc(cfg['title']),'description':esc(cfg['description']),'note':esc(cfg['note']),'canonical':canonical,'repo':cfg['repo'],'parent':esc(cfg['parent']),'period':esc(data['period']),'checked':esc(data['checked']),'count':f'{len(rows):,}','heading':heading,'rows':''.join('<tr>'+cells(row)+'</tr>' for row in selected[:12]),'label':esc(cfg['columns'][cfg['facet']]),'example':esc(cfg['example']),'sources':source_links}
     for k,v in values.items():html=html.replace('{{'+k+'}}',v)
     (folder/'index.html').write_text(html)

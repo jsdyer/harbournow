@@ -54,7 +54,7 @@ async function addRegistry(ship,detail) {
   const record=(await registryPromise)?.[ship.imo];
   if (!record || selected!==ship.mmsi) return;
   const box=document.createElement('section'), a=text('a','Transport Canada registration record');
-  a.href='./vessel-register/?'+new URLSearchParams({q:record[2]});
+  a.href='./vessel-register/?'+new URLSearchParams({field:'official',q:record[2]});
   box.append(text('h3','Canadian vessel registry'),text('p',[record[0],'Official number '+record[2],'Matched IMO '+record[3],buildYear(record[4])&&'Built '+buildYear(record[4]),record[5]&&'Port of registry '+record[5],record[6]&&'Gross tonnage '+record[6]].filter(Boolean).join(' · ')),a);detail.append(box);
 }
 async function selectShip(ship){

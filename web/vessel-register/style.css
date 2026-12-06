@@ -8,3 +8,13 @@
   .scroll td:first-child{display:block;background:#e6eee6;font-size:1.05rem;font-weight:700}
   .scroll td:first-child::before{content:none}
 }
+:root{--ink:#103b53;--line:#c3d4da;background:#f1f7f9}
+header{border-top:.35rem solid var(--ink)}
+h1{font-size:clamp(2rem,5vw,3.45rem)}
+#filters{border-top:4px solid #147478;margin:1rem 0;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto}
+#filters label{min-width:0}
+nav a{padding:.35rem .65rem;border:1px solid var(--line);background:white;border-radius:1rem}
+.tip{font-size:.95rem}
+#status{scroll-margin-top:1rem;font-weight:650}
+@media(max-width:54rem){#filters{grid-template-columns:1fr 1fr}#filters label:nth-child(3){grid-column:1/-1}}
+@media(max-width:36rem){#filters label{grid-column:1/-1}}

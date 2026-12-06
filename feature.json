@@ -2,8 +2,8 @@
   "repo": "harbournow",
   "parent": "Harbour Now",
   "route": "vessel-register",
-  "title": "Canadian registered vessels by name or official number",
-  "description": "Search Transport Canada’s large and small commercial vessel registers by official number. For large vessels, also search recorded names, IMO numbers or ports of registry.",
+  "title": "Canadian vessel registry search",
+  "description": "Look up a boat by official number in two Transport Canada registers. Search the Large Vessel Register by vessel name, IMO number or port of registry.",
   "note": "Year built shows the year from four-digit years and six-digit year/month codes. A dash means the value is missing or unclear. The downloaded records retain the original field. Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.",
   "columns": [
     "Vessel name or official number",
