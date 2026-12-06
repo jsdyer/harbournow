@@ -1,0 +1,29 @@
+main { max-width: 1050px }
+h1 { font-size: clamp(2rem,5vw,3.4rem) }
+.answer { font-size: 1.2rem; max-width: 74ch }
+.desk { display:grid; grid-template-columns:1.1fr 1fr; gap:1rem; align-items:start; margin:2rem 0 }
+form,.receipt { min-width:0; padding:clamp(.9rem,3vw,1.6rem); border-radius:14px }
+form { background:white; border:1px solid var(--line) }
+form label { margin-top:1rem; font-size:.95rem }
+input,select { margin-top:.25rem; font-size:1rem; min-width:0 }
+select { padding-right:2rem }
+.dimensions,.pair { display:grid; gap:.6rem; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.pair { grid-template-columns:1.5fr 1fr }
+.hint { font-size:.88rem; margin:.35rem 0 0; color:var(--muted) }
+.holiday { display:flex; gap:.6rem; align-items:center; margin-bottom:1rem; cursor:pointer }
+.holiday input { width:1.35rem; height:1.35rem; min-height:0; margin:0; accent-color:var(--teal); flex:none }
+.receipt { background:#123e4b; color:#fff; font-variant-numeric:tabular-nums }
+.receipt h2 { color:inherit }
+#total { color:#ffdc87; font-size:clamp(1.7rem,4vw,2.6rem) }
+.receipt p { font-size:.93rem; margin:.4rem 0; color:#e2f1f3 }
+#rows { padding:0; margin:1.2rem 0 }
+#rows li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.25rem; margin:.65rem 0; padding-bottom:.35rem;
+  background:linear-gradient(to right,#70e3cd var(--share),#35616b var(--share)) bottom/100% 4px no-repeat }
+.guide { max-width:74ch }
+.guide h2 { margin-top:1.8rem }
+@media(max-width:760px) { .desk { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:410px) {
+  .dimensions { grid-template-columns:1fr }
+  .dimensions label { display:grid; grid-template-columns:1fr 1fr; align-items:center; margin-top:.4rem }
+  select { padding-left:.35rem; padding-right:1.55rem }
+}

@@ -25,6 +25,23 @@ def mock(route):
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
+        for width in (320, 1200):
+            fees=browser.new_page(viewport={'width':width,'height':800})
+            fees.goto(url+'/pilotage-fees/')
+            fees.wait_for_selector('#rows li')
+            assert fees.inner_text('#total') == '$6,401.22'
+            fees.fill('[name=minutes]', '301')
+            assert fees.inner_text('#total') == '$6,707.30'
+            fees.select_option('[name=route]', 'rupert')
+            fees.check('[name=christmas]')
+            fees.select_option('[name=notice]', 'night')
+            assert 'Triple Island' in fees.inner_text('#rows')
+            assert fees.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            fees.fill('[name=length]', '226')
+            assert fees.inner_text('#total') == 'Check inputs' and not fees.inner_text('#rows')
+            fees.click('button[type=reset]')
+            fees.wait_for_function("document.querySelector('#total').textContent === '$6,401.22'")
+            fees.close()
         register=browser.new_page(viewport={'width':320,'height':740})
         register.route('**/records.json',lambda route:route.fulfill(json={
             'columns':['Vessel name or official number','Register','Official number','IMO number','Year built'],

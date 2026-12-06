@@ -16,7 +16,9 @@
     "passenger ferries",
     "SeaBus",
     "Alderney",
-    "Woodside"
+    "Woodside",
+    "marine pilotage fees",
+    "Prince Rupert"
   ],
   "icon": "map",
   "url": "/harbournow/",
@@ -25,7 +27,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "A VPS collector records timestamped AIS observations. Ferry Counts supplies historical hourly passenger volumes from Halifax Transit and TransLink. Port Window supplies dated cruise schedules.",
+    "detail": "A VPS collector records timestamped AIS observations. Ferry Counts supplies historical hourly passenger volumes from Halifax Transit and TransLink. Port Window supplies dated cruise schedules. The pilotage calculator uses the Pacific Pilotage Authority guide effective April 1, 2026, reviewed manually.",
     "cadence": "Continuous AIS observations and daily cruise schedule checks",
     "probes": [
       {

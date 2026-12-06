@@ -44,3 +44,15 @@ jobs:
             fi
             gh workflow run pages.yml --ref main
           fi
+  pilotage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check for a new Pacific Pilotage Authority fee guide
+        run: python3 scripts/check_pilotage.py

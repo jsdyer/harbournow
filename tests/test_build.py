@@ -35,3 +35,11 @@ class BuildTests(unittest.TestCase):
             self.assertIn(path, (ROOT/'dist/index.html').read_text())
             self.assertIn('rel="canonical" href="'+base+path+'"', (ROOT/'dist'/path/'index.html').read_text())
             self.assertIn('<loc>'+base+path+'</loc>', (ROOT/'dist/sitemap.xml').read_text())
+
+    def test_pilotage_links_survive_register_refresh(self):
+        build()
+        base = 'https://coolcode.ca/harbournow/pilotage-fees/'
+        self.assertIn(base, (ROOT/'dist/sitemap.xml').read_text())
+        self.assertIn('rel="canonical" href="'+base+'"', (ROOT/'dist/pilotage-fees/index.html').read_text())
+        for page in ['dist/index.html','dist/vessel-register/index.html','scripts/feature.html']:
+            self.assertIn('pilotage-fees/', (ROOT/page).read_text())
