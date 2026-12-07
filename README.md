@@ -17,6 +17,9 @@ Select a local hour to compare historical passenger ferry traffic in both direct
  Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.
 <!-- /coolcode:guide -->
 
+
+Map shortcuts such as [Bedford Basin](https://coolcode.ca/harbournow/?harbour=halifax&view=bedford-basin) and [English Bay](https://coolcode.ca/harbournow/?harbour=vancouver&view=english-bay) change the initial map centre and zoom. Copy the URL to share the selected starting view. The vessel list, event history and harbour totals keep their original coverage. These shortcuts live in `web/config.json` and need no collector changes. Adding an independent harbour requires a reviewed area in `config/harbours.json`, a collector deployment and a check of actual AIS reception. History starts with observations there. Ferry and cruise sources are configured separately.
+
 ## Included
 
 - Responsive map with OpenStreetMap tiles, selectable vessels, zoom/pan and tracks.

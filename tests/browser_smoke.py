@@ -93,7 +93,17 @@ try:
         assert not page.locator('[data-ferry="dates"]').is_visible()
         assert page.locator('#cruise-calls tbody tr').count()==1
         assert 'Unpublished' in page.locator('#cruise-calls tbody').inner_text()
+        page.select_option('#map-view','english-bay')
+        assert 'view=english-bay' in page.url and 'hour=16' in page.url
+        page.reload()
+        page.wait_for_function("document.querySelector('#map-view').value==='english-bay'")
+        page.click('#recenter')
+        assert 'whole harbour' in page.inner_text('#in-view')
         page.locator('#harbour').select_option('halifax')
+        assert 'view=' not in page.url and page.input_value('#map-view')==''
+        page.select_option('#map-view','bedford-basin')
+        assert 'view=bedford-basin' in page.url
+        page.select_option('#map-view','')
         page.get_by_text('Port Window has no verified call table',exact=False).wait_for()
         assert not page.locator('#cruise-calls table').is_visible()
         assert page.locator('#cruise-calls nav a').first.get_attribute('href').endswith('?port=HAL')

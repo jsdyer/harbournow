@@ -2,6 +2,9 @@
 
 This runs on your VPS, not brix. GitHub Pages hosts the public browser interface; the VPS maintains one AISStream connection and its SQLite history. The same container can also serve the interface directly.
 
+
+Map shortcuts such as [Bedford Basin](https://coolcode.ca/harbournow/?harbour=halifax&view=bedford-basin) and [English Bay](https://coolcode.ca/harbournow/?harbour=vancouver&view=english-bay) change the initial map centre and zoom. Copy the URL to share the selected starting view. The vessel list, event history and harbour totals keep their original coverage. These shortcuts live in `web/config.json` and need no collector changes. Adding an independent harbour requires a reviewed area in `config/harbours.json`, a collector deployment and a check of actual AIS reception. History starts with observations there. Ferry and cruise sources are configured separately.
+
 ## Requirements
 
 - Linux VPS with Docker Engine and the Docker Compose plugin already installed.

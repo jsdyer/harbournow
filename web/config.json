@@ -20,5 +20,92 @@
       "cargo_label": "DP World Vancouver container berth schedule",
       "cargo_url": "https://www.dpworld.com/en/ports-terminals/canada/vancouver/tools-resources/vessel-berth-schedule"
     }
+  },
+  "views": {
+    "halifax": [
+      {
+        "id": "waterfront",
+        "name": "Halifax & Dartmouth waterfronts",
+        "center": [
+          44.655,
+          -63.575
+        ],
+        "zoom": 13
+      },
+      {
+        "id": "bedford-basin",
+        "name": "Bedford Basin",
+        "center": [
+          44.699,
+          -63.637
+        ],
+        "zoom": 13
+      },
+      {
+        "id": "narrows",
+        "name": "The Narrows",
+        "center": [
+          44.672,
+          -63.607
+        ],
+        "zoom": 14
+      },
+      {
+        "id": "entrance",
+        "name": "Harbour entrance",
+        "center": [
+          44.607,
+          -63.542
+        ],
+        "zoom": 13
+      }
+    ],
+    "vancouver": [
+      {
+        "id": "english-bay",
+        "name": "English Bay",
+        "center": [
+          49.292,
+          -123.207
+        ],
+        "zoom": 13
+      },
+      {
+        "id": "lions-gate",
+        "name": "Lions Gate & First Narrows",
+        "center": [
+          49.315,
+          -123.14
+        ],
+        "zoom": 14
+      },
+      {
+        "id": "seabus",
+        "name": "Canada Place & Lonsdale Quay",
+        "center": [
+          49.3,
+          -123.101
+        ],
+        "zoom": 13
+      },
+      {
+        "id": "second-narrows",
+        "name": "Second Narrows",
+        "center": [
+          49.297,
+          -123.026
+        ],
+        "zoom": 14
+      },
+      {
+        "id": "port-moody",
+        "name": "Port Moody Arm",
+        "center": [
+          49.291,
+          -122.889
+        ],
+        "zoom": 13
+      }
+    ]
   }
 }
