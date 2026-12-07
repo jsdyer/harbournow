@@ -69,8 +69,16 @@ def subscription_compressed(envelope):
     return True
 
 
-def load_config(path):
+def load_config(path, extra=""):
     config = json.loads(Path(path).read_text())
+    wanted = [item.strip() for item in extra.split(",") if item.strip()]
+    if wanted:
+        presets = {p["id"]: p for p in json.loads((ROOT / "config/optional-ports.json").read_text())}
+        if wanted == ["all"]:
+            wanted = list(presets)
+        if set(wanted) - presets.keys():
+            raise ValueError("Unknown HARBOUR_PORTS selection. See docs/VPS.md")
+        config["harbours"].extend(presets[key] for key in wanted)
     for key, low, high in [("retention_days", 1, 90), ("stale_seconds", 60, 86400), ("transition_gap_seconds", 60, 3600), ("track_interval_seconds", 10, 3600)]:
         value = config.get(key)
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
@@ -85,12 +93,14 @@ def load_config(path):
         ids.add(harbour["id"])
         for field in ["center", "subscription_bbox", "boundary", "anchorage"]:
             points = [harbour[field]] if field == "center" else harbour[field]
+            if field == "anchorage" and points == []:
+                continue
             if not points or len(points) > 200:
                 raise ValueError("Invalid map geometry")
             for point in points:
                 if not isinstance(point, list) or len(point) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in point) or not -85 <= point[0] <= 85 or not -180 <= point[1] <= 180:
                     raise ValueError("Invalid map coordinates")
-        if len(harbour["subscription_bbox"]) != 2 or len(harbour["boundary"]) < 3 or len(harbour["anchorage"]) < 3:
+        if len(harbour["subscription_bbox"]) != 2 or len(harbour["boundary"]) < 3 or (harbour["anchorage"] and len(harbour["anchorage"]) < 3):
             raise ValueError("Invalid bounding box or polygon")
         if not isinstance(harbour.get("zoom"), int) or isinstance(harbour["zoom"], bool) or not 9 <= harbour["zoom"] <= 16:
             raise ValueError("Map zoom must be 9–16")
@@ -312,7 +322,7 @@ def handler_factory(store, origins, web_root):
 
 async def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    config = load_config(os.getenv("HARBOUR_CONFIG", str(ROOT / "config/harbours.json")))
+    config = load_config(os.getenv("HARBOUR_CONFIG", str(ROOT / "config/harbours.json")), os.getenv("HARBOUR_PORTS", ""))
     db_path = Path(os.getenv("DATABASE_PATH", "/data/harbournow.sqlite"))
     db_path.parent.mkdir(parents=True, exist_ok=True)
     store = Store(str(db_path), config)

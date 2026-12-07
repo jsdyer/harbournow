@@ -49,6 +49,7 @@ function renderMap(){
   const svg=$('overlay');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.replaceChildren();
   const p=([lat,lon])=>{const [x,y]=project(lat,lon,zoom);return[x-x0,y-y0];};
   for(const [points,color,opacity] of [[harbour.boundary,'#123e4b',0],[harbour.anchorage,'#b57612',.1]]){
+    if(!points.length)continue;
     const el=document.createElementNS(NS,'polygon');el.setAttribute('points',points.map(p).map(v=>v.join(',')).join(' '));el.setAttribute('fill',color);el.setAttribute('fill-opacity',opacity);el.setAttribute('stroke',color);el.setAttribute('stroke-width','1.5');el.setAttribute('stroke-dasharray','5 5');svg.append(el);
   }
   for(const segment of segmentTrack(track)){
@@ -78,7 +79,7 @@ function renderShips(){
   for(const ship of shown){
     const row=text('button','','vessel-row'+(ship.mmsi===selected?' selected':''));row.type='button';row.append(text('strong',ship.name||`MMSI ${ship.mmsi}`),text('span',`${typeName(ship.ship_type)} · ${ship.speed==null?'speed unknown':ship.speed.toFixed(1)+' kn'}`),text('span',`${ship.stale?'Older position · ':''}${duration(Date.now()/1000-ship.position_at)} ago`));if(ship.state?.anchored&&!ship.stale)row.append(text('span',`At anchor · ${duration(Date.now()/1000-ship.state.anchor_since)} observed`,'anchor'));row.addEventListener('click',()=>selectShip(ship));$('vessels').append(row);
   }
-  $('count').textContent=loaded?ships.filter(s=>!s.stale).length:'—';$('anchor-count').textContent=loaded?ships.filter(s=>!s.stale&&s.state?.anchored).length:'—';$('entry-count').textContent=loaded?(dailyCounts.entry||0):'—';$('exit-count').textContent=loaded?(dailyCounts.exit||0):'—';renderMap();
+  $('count').textContent=loaded?ships.filter(s=>!s.stale).length:'—';$('anchor-count').parentElement.hidden=!harbour?.anchorage?.length;$('anchor-count').textContent=loaded&&harbour?.anchorage?.length?ships.filter(s=>!s.stale&&s.state?.anchored).length:'—';$('entry-count').textContent=loaded?(dailyCounts.entry||0):'—';$('exit-count').textContent=loaded?(dailyCounts.exit||0):'—';renderMap();
 }
 let registryPromise;
 async function addRegistry(ship,detail) {
@@ -121,9 +122,10 @@ async function refresh(){
       if(!latest.has(s.mmsi)||s.position_at>latest.get(s.mmsi).position_at)latest.set(s.mmsi,s);
     }
     ships=[...latest.values()];events=movements.events;dailyEvents=day?day.events:events;dailyCounts=(day||movements).counts||{};loaded=true;
-    const previous=$('type').value;$('type').replaceChildren(new Option('All types',''));for(const type of [...new Set(ships.map(s=>typeName(s.ship_type)))].sort())$('type').add(new Option(type,type));$('type').value=previous;
+    const previous=$('type').value;$('type').replaceChildren(new Option('All types',''));for(const type of [...new Set(ships.map(s=>typeName(s.ship_type)))].sort())$('type').add(new Option(type,type));$('type').value=previous;if($('type').selectedIndex<0)$('type').selectedIndex=0;
     if(!health.configured)banner('Collector needs its AISStream key','The server is reachable, but its server-side AISSTREAM_API_KEY is not configured.','stale');
     else if(!health.observations_fresh)banner('Waiting for fresh observations',`Feed: ${health.feed?.state||'unknown'}. ${health.last_observation_at?'Last observation '+fmt(Date.parse(health.last_observation_at)/1000)+'.':'No vessel observations have arrived yet.'} Coverage and collection gaps can leave this view incomplete.`,'stale');
+    else if(!ships.some(ship=>!ship.stale))banner('No recent positions here','The collector has received traffic elsewhere or earlier. Local reception can be intermittent. An empty map does not mean the harbour is empty.','stale');
     else banner('Observations connected',`Updated ${fmt(Date.parse(snapshot.generated_at)/1000)}. ${health.feed?.state==='connected'?'The collector is receiving AIS observations.':'The stream is reconnecting; recent observations are retained.'}`,'live');
     renderShips();renderEvents();$('connection-error').textContent='';
   }catch(error){if(current()){banner('Collector unavailable',`${error.name==='TimeoutError'?'The request timed out.':error.message} ${loaded?'Previously loaded observations remain visible with their original times.':'Check the HTTPS address and the server’s allowed origins.'}`,'stale');ships=ships.map(s=>({...s,stale:Date.now()/1000-s.position_at>900}));renderShips();}}
@@ -140,13 +142,17 @@ async function connect(value,remember){
   if(generation!==requestGeneration)return;if(!Array.isArray(result.harbours)||!result.harbours.length)throw new Error('This server does not expose a Harbour Now harbour list.');
   for(const option of $('period').options)option.disabled=Number(option.value)>Number(result.retention_days||30)*24;
   if($('period').selectedOptions[0]?.disabled)$('period').value='24';
-  harbours=result.harbours;const previous=harbour?.id;$('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));harbour=harbours.find(h=>h.id===new URLSearchParams(location.search).get('harbour'))||harbours.find(h=>h.id===previous)||harbours[0];$('harbour').value=harbour.id;if(harbour.id!==previous){void showSchedule(harbour.id);void showFerries(harbour.id);}$('boundary-note').textContent=harbour.boundary_note;loadViews();
+  harbours=result.harbours;const previous=harbour?.id;$('harbour').replaceChildren();for(const h of harbours)$('harbour').add(new Option(h.name,h.id));harbour=harbours.find(h=>h.id===new URLSearchParams(location.search).get('harbour'))||harbours.find(h=>h.id===previous)||harbours[0];$('harbour').value=harbour.id;
+  const requested=new URLSearchParams(location.search).get('harbour');
+  $('area-warning').hidden=!requested||requested===harbour.id;
+  $('area-warning').textContent='This collector does not cover the requested harbour. Showing '+harbour.name+' instead.';
+  if(harbour.id!==previous){void showSchedule(harbour.id);void showFerries(harbour.id);}$('boundary-note').textContent=harbour.boundary_note;loadViews();
   if(remember){try{localStorage.setItem(storageKey,base);}catch{}}else{try{localStorage.removeItem(storageKey);}catch{}}
   $('endpoint').value=base;await refresh();
 }
 $('connection-form').addEventListener('submit',async e=>{e.preventDefault();try{await connect($('endpoint').value,$('remember').checked);}catch(error){$('connection-error').textContent=error.message;banner('Unable to connect',error.message,'stale');}});
 $('disconnect').addEventListener('click',()=>{try{localStorage.removeItem(storageKey);}catch{}base='';requestGeneration++;loaded=false;ships=[];events=null;dailyEvents=[];track=[];selected=null;$('endpoint').value='';$('remember').checked=false;$('detail').hidden=true;banner('Collector not connected','Connect an HTTPS Harbour Now collector to see observations. No example ships are shown as live data.');renderShips();renderEvents();});
-$('harbour').addEventListener('change',()=>{requestGeneration++;harbour=harbours.find(h=>h.id===$('harbour').value);const url=new URL(location.href);url.searchParams.set('harbour',harbour.id);url.searchParams.delete('view');history.replaceState(null,'',url);void showSchedule(harbour.id);void showFerries(harbour.id);ships=[];events=null;dailyEvents=[];track=[];selected=null;loaded=false;$('detail').hidden=true;$('boundary-note').textContent=harbour.boundary_note;loadViews();renderShips();renderEvents();if(base)refresh();});
+$('harbour').addEventListener('change',()=>{$('area-warning').hidden=true;requestGeneration++;harbour=harbours.find(h=>h.id===$('harbour').value);const url=new URL(location.href);url.searchParams.set('harbour',harbour.id);url.searchParams.delete('view');history.replaceState(null,'',url);void showSchedule(harbour.id);void showFerries(harbour.id);ships=[];events=null;dailyEvents=[];track=[];selected=null;loaded=false;$('detail').hidden=true;$('boundary-note').textContent=harbour.boundary_note;loadViews();renderShips();renderEvents();if(base)refresh();});
 for(const id of ['search','type','stale'])$(id).addEventListener(id==='search'?'input':'change',renderShips);
 $('refresh').addEventListener('click',()=>{if(harbour){void showSchedule(harbour.id,true);void showFerries(harbour.id,true);}refresh();});$('period').addEventListener('change',()=>{
   // Keep the independent 24-hour counters. Only the selected diary and CSV expire.

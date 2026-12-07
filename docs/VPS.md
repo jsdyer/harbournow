@@ -3,7 +3,25 @@
 This runs on your VPS, not brix. GitHub Pages hosts the public browser interface; the VPS maintains one AISStream connection and its SQLite history. The same container can also serve the interface directly.
 
 
-Map shortcuts such as [Bedford Basin](https://coolcode.ca/harbournow/?harbour=halifax&view=bedford-basin) and [English Bay](https://coolcode.ca/harbournow/?harbour=vancouver&view=english-bay) change the initial map centre and zoom. Copy the URL to share the selected starting view. The vessel list, event history and harbour totals keep their original coverage. These shortcuts live in `web/config.json` and need no collector changes. Adding an independent harbour requires a reviewed area in `config/harbours.json`, a collector deployment and a check of actual AIS reception. History starts with observations there. Ferry and cruise sources are configured separately.
+Map shortcuts such as [Bedford Basin](https://coolcode.ca/harbournow/?harbour=halifax&view=bedford-basin) and [English Bay](https://coolcode.ca/harbournow/?harbour=vancouver&view=english-bay) change the initial map centre and zoom. Copy the URL to share the selected starting view. The vessel list, event history and harbour totals keep their original coverage. These shortcuts live in `web/config.json` and need no collector changes. The collector can also enable independent areas as described below. History starts with observations there. Ferry and cruise sources are configured separately.
+
+## Add harbours without changing the existing two
+
+The default remains Halifax and Vancouver. Eight opt-in areas are bundled in `config/optional-ports.json`. Their IDs are victoria, nanaimo, prince-rupert, saint-john, st-johns, montreal, quebec-city, hamilton. These are editorial map windows and rough crossing polygons. Inspect them against the map before interpreting a crossing. There is no anchorage classification for these areas. Ferry counts and cruise schedules need separate sources. Actual AIS coverage depends on local reception.
+
+In the existing Compose directory run `git pull --ff-only`. Edit the existing `.env` and set one line to `HARBOUR_PORTS=all`, or choose a subset such as `HARBOUR_PORTS=victoria,nanaimo,saint-john,st-johns`. Keep the key, origins and existing mounted harbour configuration intact. If a custom base configuration already defines a preset ID, omit that ID from the selection. Duplicate or unknown IDs fail startup.
+
+```sh
+docker compose up -d --build harbournow
+docker compose ps
+curl -fsS http://127.0.0.1:8090/api/v1/health
+curl -fsS http://127.0.0.1:8090/api/v1/harbours | python3 -m json.tool
+python3 scripts/check_ports.py
+```
+
+The image reads the additional definitions at startup. One existing AISStream connection subscribes to the combined list. The public picker reads the collector’s list and may cache it for five minutes. Check again after traffic has accumulated. A configured area can have zero recent observations even while other ports are busy. Initial sightings do not establish arrival times. Watch CPU, memory and database growth as more areas are enabled. History starts when observations arrive. To return to the base list, clear HARBOUR_PORTS and run `docker compose up -d --force-recreate harbournow`. This preserves the named volume and existing retention policy. Avoid removing volumes.
+
+For a custom area, add an entry to the mounted `config/harbours.json` using a unique ID, name, IANA timezone, centre, zoom, subscription box, boundary polygon, anchorage polygon or empty list, and a boundary note. Points use latitude then longitude. Keep the observation polygon inside the subscription box so crossings can be seen. Recreate the container after editing. The combined maximum is 20 areas. Changing a polygon resets crossing continuity for that area. The original two shapes remain unchanged.
 
 ## Requirements
 
@@ -13,7 +31,7 @@ Map shortcuts such as [Bedford Basin](https://coolcode.ca/harbournow/?harbour=ha
 - A hostname such as `harbour.yourdomain.ca`, DNS pointed at your VPS, and an HTTPS reverse proxy.
 - Your existing AISStream key. A Cloudflare secret cannot automatically be read by this VPS; put the same key into the VPS environment below.
 
-The container's port binds to **127.0.0.1:8090**. Do not open 8090 to the Internet. Only your HTTPS reverse proxy should be exposed. One connection subscribes to both configured harbour areas; AISStream permits only three subscribed connections per account. Avoid running several copies with the same key.
+The container's port binds to **127.0.0.1:8090**. Do not open 8090 to the Internet. Only your HTTPS reverse proxy should be exposed. One connection subscribes to all configured harbour areas; AISStream permits only three subscribed connections per account. Avoid running several copies with the same key.
 
 ## 1. Install the application
 

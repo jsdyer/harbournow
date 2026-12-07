@@ -5,7 +5,7 @@
   <meta name="description" content="{{DESCRIPTION}}">
   <meta name="color-scheme" content="light"><meta name="theme-color" content="#123e4b">
   <title>Halifax and Vancouver ships, ferry traffic and cruise calls · Harbour Now</title>
-  <link rel="stylesheet" href="style.css"><script type="module" src="app.mjs?v=views"></script>
+  <link rel="stylesheet" href="style.css"><script type="module" src="app.mjs?v=ports"></script>
   {{VISIT_COUNTER}}
 <link rel="stylesheet" href="./type-mix.css">
 </head>
@@ -15,6 +15,7 @@
 <main id="main">
   <section class="intro"><div><p class="eyebrow">HALIFAX · VANCOUVER</p><h1>{{TITLE}}</h1><p class="lede">Put a name to the ships on the water.</p><p>Explore observed vessels, harbour movements and time at anchor. Every position has a timestamp; gaps stay visible.</p></div><div class="intro-mark" aria-hidden="true"><svg viewBox="0 0 120 100"><path d="M20 49h78L83 69H37zM44 49V32h27v17M57 32V16M49 21h21M10 80q12-12 24 0t24 0t24 0t24 0M10 91q12-12 24 0t24 0t24 0t24 0"/></svg></div></section>
   <section id="connection-banner" class="notice" aria-live="polite"><strong>Loading harbour settings</strong><p>Checking which collector supplies vessel observations.</p></section>
+  <p id="area-warning" class="notice" role="status" hidden></p>
   <section class="toolbar" aria-label="Harbour controls">
     <label>Harbour<select id="harbour"><option value="halifax">Halifax Harbour</option><option value="vancouver">Vancouver & English Bay</option></select></label>
     <label class="search">Find a vessel<input id="search" type="search" placeholder="Name, MMSI, destination…" maxlength="100"></label>

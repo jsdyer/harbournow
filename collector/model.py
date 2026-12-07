@@ -108,7 +108,7 @@ def in_bbox(lat, lon, bbox):
 def classify(ship, harbour):
     within = inside(ship["lat"], ship["lon"], harbour["boundary"])
     # Slow speed alone is insufficient: require the configured anchorage zone.
-    anchor = within and inside(ship["lat"], ship["lon"], harbour["anchorage"]) and (ship.get("nav_status") == 1 or (ship.get("speed") is not None and ship["speed"] <= 0.5))
+    anchor = within and bool(harbour["anchorage"]) and inside(ship["lat"], ship["lon"], harbour["anchorage"]) and (ship.get("nav_status") == 1 or (ship.get("speed") is not None and ship["speed"] <= 0.5))
     return within, bool(anchor)
 
 

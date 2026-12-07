@@ -159,6 +159,15 @@ try:
         assert default_page.locator('#count').inner_text()=='1'
         assert 'Observations connected' in default_page.locator('#connection-banner').inner_text()
         assert not default_errors,default_errors
+        harbours.extend(json.loads((ROOT/'config/optional-ports.json').read_text()))
+        default_page.goto(url+'/index.html?harbour=victoria')
+        default_page.wait_for_function("document.querySelector('#harbour').value==='victoria'")
+        default_page.wait_for_selector('.vessel-row')
+        assert default_page.locator('#anchor-count').is_hidden()
+        assert default_page.locator('#cruise-calls').is_hidden()
+        assert default_page.locator('#ferry-activity').is_hidden()
+        assert 'unavailable' in default_page.inner_text('#boundary-note')
+        assert not default_errors,default_errors
         default_page.unroute(default_origin+'/api/v1/**')
         default_page.route(default_origin+'/api/v1/**',lambda route:route.fulfill(status=503,body='offline'))
         default_page.goto(url+'/index.html?harbour=vancouver')

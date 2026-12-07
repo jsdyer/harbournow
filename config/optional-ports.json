@@ -1,0 +1,354 @@
+[
+  {
+    "id": "victoria",
+    "name": "Victoria Harbour",
+    "timezone": "America/Vancouver",
+    "center": [
+      48.423,
+      -123.387
+    ],
+    "zoom": 13,
+    "subscription_bbox": [
+      [
+        48.38,
+        -123.47
+      ],
+      [
+        48.46,
+        -123.33
+      ]
+    ],
+    "boundary": [
+      [
+        48.408,
+        -123.412
+      ],
+      [
+        48.408,
+        -123.39
+      ],
+      [
+        48.417,
+        -123.363
+      ],
+      [
+        48.444,
+        -123.377
+      ],
+      [
+        48.441,
+        -123.416
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for Victoria Harbour. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  },
+  {
+    "id": "nanaimo",
+    "name": "Nanaimo Harbour",
+    "timezone": "America/Vancouver",
+    "center": [
+      49.174,
+      -123.921
+    ],
+    "zoom": 12,
+    "subscription_bbox": [
+      [
+        49.11,
+        -124.03
+      ],
+      [
+        49.26,
+        -123.79
+      ]
+    ],
+    "boundary": [
+      [
+        49.13,
+        -123.92
+      ],
+      [
+        49.13,
+        -123.866
+      ],
+      [
+        49.162,
+        -123.866
+      ],
+      [
+        49.212,
+        -123.937
+      ],
+      [
+        49.211,
+        -123.977
+      ],
+      [
+        49.15,
+        -123.948
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for Nanaimo Harbour. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  },
+  {
+    "id": "prince-rupert",
+    "name": "Prince Rupert Harbour",
+    "timezone": "America/Vancouver",
+    "center": [
+      54.304,
+      -130.35
+    ],
+    "zoom": 12,
+    "subscription_bbox": [
+      [
+        54.18,
+        -130.46
+      ],
+      [
+        54.39,
+        -130.22
+      ]
+    ],
+    "boundary": [
+      [
+        54.258,
+        -130.374
+      ],
+      [
+        54.26,
+        -130.343
+      ],
+      [
+        54.34,
+        -130.273
+      ],
+      [
+        54.366,
+        -130.31
+      ],
+      [
+        54.303,
+        -130.395
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for Prince Rupert Harbour. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  },
+  {
+    "id": "saint-john",
+    "name": "Saint John, NB",
+    "timezone": "America/Moncton",
+    "center": [
+      45.252,
+      -66.061
+    ],
+    "zoom": 13,
+    "subscription_bbox": [
+      [
+        45.18,
+        -66.15
+      ],
+      [
+        45.31,
+        -65.96
+      ]
+    ],
+    "boundary": [
+      [
+        45.229,
+        -66.075
+      ],
+      [
+        45.229,
+        -66.024
+      ],
+      [
+        45.274,
+        -66.048
+      ],
+      [
+        45.27,
+        -66.089
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for Saint John, NB. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  },
+  {
+    "id": "st-johns",
+    "name": "St. John’s, NL",
+    "timezone": "America/St_Johns",
+    "center": [
+      47.564,
+      -52.697
+    ],
+    "zoom": 14,
+    "subscription_bbox": [
+      [
+        47.53,
+        -52.75
+      ],
+      [
+        47.62,
+        -52.61
+      ]
+    ],
+    "boundary": [
+      [
+        47.548,
+        -52.725
+      ],
+      [
+        47.548,
+        -52.698
+      ],
+      [
+        47.563,
+        -52.672
+      ],
+      [
+        47.576,
+        -52.682
+      ],
+      [
+        47.56,
+        -52.729
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for St. John’s, NL. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  },
+  {
+    "id": "montreal",
+    "name": "Montréal riverfront",
+    "timezone": "America/Toronto",
+    "center": [
+      45.521,
+      -73.536
+    ],
+    "zoom": 12,
+    "subscription_bbox": [
+      [
+        45.435,
+        -73.61
+      ],
+      [
+        45.65,
+        -73.4
+      ]
+    ],
+    "boundary": [
+      [
+        45.478,
+        -73.559
+      ],
+      [
+        45.48,
+        -73.527
+      ],
+      [
+        45.581,
+        -73.469
+      ],
+      [
+        45.589,
+        -73.507
+      ],
+      [
+        45.509,
+        -73.571
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for Montréal riverfront. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  },
+  {
+    "id": "quebec-city",
+    "name": "Québec City waterfront",
+    "timezone": "America/Toronto",
+    "center": [
+      46.82,
+      -71.203
+    ],
+    "zoom": 12,
+    "subscription_bbox": [
+      [
+        46.75,
+        -71.31
+      ],
+      [
+        46.91,
+        -71.085
+      ]
+    ],
+    "boundary": [
+      [
+        46.788,
+        -71.241
+      ],
+      [
+        46.781,
+        -71.216
+      ],
+      [
+        46.838,
+        -71.166
+      ],
+      [
+        46.867,
+        -71.19
+      ],
+      [
+        46.813,
+        -71.234
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for Québec City waterfront. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  },
+  {
+    "id": "hamilton",
+    "name": "Hamilton Harbour",
+    "timezone": "America/Toronto",
+    "center": [
+      43.283,
+      -79.82
+    ],
+    "zoom": 12,
+    "subscription_bbox": [
+      [
+        43.23,
+        -79.94
+      ],
+      [
+        43.35,
+        -79.7
+      ]
+    ],
+    "boundary": [
+      [
+        43.253,
+        -79.879
+      ],
+      [
+        43.253,
+        -79.801
+      ],
+      [
+        43.294,
+        -79.766
+      ],
+      [
+        43.315,
+        -79.821
+      ],
+      [
+        43.281,
+        -79.903
+      ]
+    ],
+    "anchorage": [],
+    "boundary_note": "The dashed outline is an approximate CoolCode observation area for Hamilton Harbour. Crossings refer to this outline. It has no legal or navigational meaning. Anchorage estimates are unavailable here."
+  }
+]
