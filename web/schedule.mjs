@@ -32,18 +32,43 @@ function localStamp(value, zone) {
   }).format(new Date(value));
 }
 
+function sourceResult(schedule) {
+  // Older Port Window files have no check_outcome. Never infer a pending
+  // release from an absent table or from a notice that predates a failure.
+  let text = '';
+  const outcome = schedule.check_outcome;
+  if (schedule.status === 'pending' || outcome === 'pending') {
+    const note = typeof schedule.message === 'string' ? schedule.message.trim() : '';
+    return note ? 'The port’s release notice reads “' + note + '”.' :
+      'The publisher has yet to release its schedule.';
+  }
+  if (outcome === 'policy') text = 'The automated access check stopped before the schedule download.';
+  if (outcome === 'download') text = 'Port Window could not download the source.';
+  if (outcome === 'validation') text = 'The downloaded schedule did not pass the checks for a complete table.';
+  if (typeof schedule.previous_notice === 'string' && schedule.previous_notice.trim() &&
+      Number.isFinite(Date.parse(schedule.availability_checked_at))) {
+    text += ' The previous notice, checked ' + localStamp(schedule.availability_checked_at, schedule.timezone) +
+      ', said “' + schedule.previous_notice.trim() + '”.';
+  }
+  return text.trim();
+}
+
 export function coverageText(schedule, now = new Date()) {
+  const result = sourceResult(schedule);
+  const attempt = schedule.attempted_at ? ' Last lookup: ' +
+    localStamp(schedule.attempted_at, schedule.timezone) + '.' : '';
   if (!schedule.checked_at) {
-    const message = schedule.status === 'pending'
-      ? 'The publisher has yet to release its schedule.'
-      : 'Port Window has no verified call table for this harbour.';
-    return message + (schedule.attempted_at ? ' Last lookup: ' +
-      localStamp(schedule.attempted_at, schedule.timezone) + '.' : '');
+    if (schedule.status === 'pending') return result + attempt;
+    return 'Port Window has no verified call table for this harbour. ' +
+      (result ? result + ' ' : '') + 'The number of scheduled calls is unknown. Open the official schedule below.' + attempt;
   }
   let note = schedule.season + ' schedule · ' + schedule.count + ' published calls. Last successful source check: ' +
     localStamp(schedule.checked_at, schedule.timezone) + '.';
-  if (schedule.status === 'retained') note += ' The latest source check failed. The earlier schedule is shown.';
-  else if (now - Date.parse(schedule.checked_at) > 3 * DAY) note += ' This schedule was checked more than three days ago.';
+  if (schedule.status === 'retained') {
+    if (schedule.check_outcome !== 'pending') note += ' The latest source check failed.';
+    if (result) note += ' ' + result;
+    note += ' The earlier schedule is shown.' + attempt;
+  } else if (now - Date.parse(schedule.checked_at) > 3 * DAY) note += ' This schedule was checked more than three days ago.';
   return note;
 }
 

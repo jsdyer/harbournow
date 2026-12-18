@@ -40,3 +40,23 @@ test('Vancouver stays on UTC−7 after the final spring change, including winter
   const calls = [{date:'2026-12-03',ship:'Yesterday'}, {date:'2026-12-04',ship:'Today'}];
   assert.deepEqual(nextCalls({...schedule,calls},now),[calls[1]]);
 });
+
+test('an interrupted access check and an older notice cannot describe current publication',()=>{
+ const port={...schedule,checked_at:null,status:'unavailable',previous_notice:'Coming soon',check_outcome:'policy'};
+ const text=coverageText(port,stamp);
+ assert.match(text,/before the schedule download/);
+ assert.match(text,/number of scheduled calls is unknown/);
+ assert.doesNotMatch(text,/Coming soon|yet to release/);
+ const old=coverageText({...port,availability_checked_at:'2027-04-08T12:00:00Z'},stamp);
+ assert.match(old,/previous notice.*Apr.*Coming soon/);
+ for(const [check_outcome,phrase] of [['download',/could not download/],['validation',/complete table/]]){
+  assert.match(coverageText({...port,check_outcome},stamp),phrase);
+ }
+});
+test('an explicit release notice can coexist with earlier verified calls',()=>{
+ const port={...schedule,status:'retained',check_outcome:'pending',message:'New schedule in January'};
+ const text=coverageText(port,stamp);
+ assert.match(text,/New schedule in January/);
+ assert.match(text,/earlier schedule is shown/);
+ assert.doesNotMatch(text,/failed/);
+});

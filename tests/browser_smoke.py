@@ -69,6 +69,7 @@ try:
                        'timezone': 'America/Halifax' if is_halifax else 'America/Vancouver',
                        'season': None if is_halifax else 2099,
                        'status': 'unavailable' if is_halifax else 'ok',
+                       'check_outcome': 'policy' if is_halifax else None,
                        'count': 0 if is_halifax else 1,
                        'checked_at': None if is_halifax else '2026-12-01T09:00:00Z',
                        'attempted_at': '2026-12-01T09:00:00Z',
@@ -105,6 +106,8 @@ try:
         assert 'view=bedford-basin' in page.url
         page.select_option('#map-view','')
         page.get_by_text('Port Window has no verified call table',exact=False).wait_for()
+        assert 'before the schedule download' in page.locator('#cruise-calls [data-schedule-status]').inner_text()
+        assert 'number of scheduled calls is unknown' in page.locator('#cruise-calls [data-schedule-status]').inner_text()
         assert not page.locator('#cruise-calls table').is_visible()
         assert page.locator('#cruise-calls nav a').first.get_attribute('href').endswith('?port=HAL')
         page.locator('[data-ferry="route"]').select_option('1')
