@@ -18,7 +18,9 @@
     "Alderney",
     "Woodside",
     "marine pilotage fees",
-    "Prince Rupert"
+    "Prince Rupert",
+    "Open Waters",
+    "AIS reception"
   ],
   "icon": "map",
   "url": "/harbournow/",
@@ -27,8 +29,8 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "A VPS collector records timestamped AIS observations. Ferry Counts supplies historical hourly passenger volumes from Halifax Transit and TransLink. Port Window supplies dated cruise schedules. The pilotage calculator uses the Pacific Pilotage Authority guide effective April 1, 2026, reviewed manually.",
-    "cadence": "Continuous AIS observations and daily cruise schedule checks",
+    "detail": "The collector identifies its AIS source and shows the latest position time for each harbour. Open Waters uses volunteer receivers, so coverage varies. Ferry Counts supplies historical hourly passenger volumes from Halifax Transit and TransLink. Port Window supplies dated cruise schedules. The pilotage calculator uses the Pacific Pilotage Authority guide effective April 1, 2026, reviewed manually.",
+    "cadence": "AIS observations as received and daily cruise schedule checks",
     "probes": [
       {
         "url": "https://coolcode.ca/portwindow/data/status.json",

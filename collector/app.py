@@ -14,18 +14,13 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from .model import normalize, utc, POSITION_TYPES, STATIC_TYPES
+from .model import utc
+from . import openwaters
+from .openwaters import StreamFailure, TERMS, SOURCE
 from .store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 LOG = logging.getLogger("harbournow")
-
-
-class StreamFailure(Exception):
-    """A fixed local reason code; never carries upstream messages or credentials."""
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
 
 
 def stream_failure_reason(error):
@@ -40,33 +35,17 @@ def stream_failure_reason(error):
     else:
         code = "collector_error"
     reasons = {
-        "subscription_rejected": "AISStream rejected the subscription. Check the server-side key, message filters and account connection limit.",
-        "compression_not_confirmed": "AISStream did not confirm compressed delivery. The collector will reconnect with compression requested.",
-        "invalid_confirmation": "AISStream returned an unrecognized subscription confirmation. No credentials or response payload are exposed.",
-        "stream_closed": "The AISStream connection closed. Observations may be incomplete while reconnecting.",
-        "connection_timeout": "The AISStream connection timed out. Check outbound WSS connectivity from the VPS.",
-        "network_error": "The VPS could not maintain its outbound AISStream connection. Check DNS, TLS and network access.",
-        "collector_error": "The collector encountered an internal processing error. Check the redacted server logs.",
+        "subscription_rejected": "The provider refused the area subscription. Check its limits.",
+        "invalid_confirmation": "Unrecognized live feed confirmation.",
+        "silent_feed": "No eligible position for five minutes. Checking the stream again.",
+        "stream_closed": "Stream closed. Reconnecting.",
+        "connection_timeout": "Feed confirmation timed out. Check outbound WSS connectivity.",
+        "network_error": "Check DNS, TLS and outbound access to Open Waters.",
+        "collector_error": "Local or protocol error. Check the redacted server logs.",
     }
+    if code not in reasons:
+        code = 'collector_error'
     return code, reasons[code]
-
-
-def subscription_compressed(envelope):
-    # The documented control envelope is Message.CompressionEnabled, unlike AIS
-    # vessel envelopes where Message is keyed again by MessageType.
-    body = envelope.get("Message")
-    if not isinstance(body, dict):
-        raise StreamFailure("invalid_confirmation")
-    if "CompressionEnabled" not in body:
-        legacy = body.get("SubscriptionConfirmation")
-        if isinstance(legacy, dict):
-            body = legacy
-    enabled = body.get("CompressionEnabled")
-    if not isinstance(enabled, bool):
-        raise StreamFailure("invalid_confirmation")
-    if not enabled:
-        raise StreamFailure("compression_not_confirmed")
-    return True
 
 
 def load_config(path, extra=""):
@@ -110,6 +89,7 @@ def load_config(path, extra=""):
             ZoneInfo(harbour.get("timezone", ""))
         except (ZoneInfoNotFoundError, ValueError, TypeError):
             raise ValueError("Use a valid IANA harbour timezone") from None
+    openwaters.boxes(config)
     return config
 
 
@@ -155,54 +135,33 @@ async def maintenance(store, stop):
             pass
 
 
-async def collect(store, key, stop):
+async def collect(store, stop, provider=openwaters):
     from websockets.asyncio.client import connect
     backoff = 2
     while not stop.is_set():
+        start = time.monotonic()
         try:
-            store.meta("connection", {"state": "connecting", "at": time.time()})
-            async with connect("wss://stream.aisstream.io/v0/stream", compression="deflate", max_size=262144, max_queue=16, open_timeout=20, ping_interval=20, ping_timeout=30, close_timeout=5) as socket:
-                await socket.send(json.dumps({"APIKey": key, "BoundingBoxes": [h["subscription_bbox"] for h in store.config["harbours"]], "FilterMessageTypes": sorted(POSITION_TYPES | STATIC_TYPES)}))
-                connected_at = time.time()
-                store.meta("connection", {"state": "connected", "at": connected_at, "compression_confirmed": False})
-                messages = 0
-                last_health = 0
-                async for payload in socket:
-                    if stop.is_set():
-                        return
-                    now = time.time()
-                    try:
-                        envelope = json.loads(payload)
-                    except (ValueError, UnicodeDecodeError):
-                        continue
-                    if not isinstance(envelope, dict):
-                        continue
-                    if "error" in envelope or "Error" in envelope:
-                        # Provider errors may include subscription details: never log payloads.
-                        raise StreamFailure("subscription_rejected")
-                    if envelope.get("MessageType") == "SubscriptionConfirmation":
-                        subscription_compressed(envelope)
-                        store.meta("connection", {"state": "connected", "at": connected_at, "compression_confirmed": True})
-                        continue
-                    observation = normalize(envelope, now)
-                    if observation and store.ingest(observation):
-                        messages += 1
-                        if now-last_health >= 15:
-                            store.meta("last_observation_at", now)
-                            store.meta("session_observations", messages)
-                            last_health = now
-                    if now-connected_at > 60:
-                        backoff = 2
+            store.meta("connection", {"state": "connecting", "at": time.time(), "subscribed": False})
+            store.meta("session_observations", 0)
+            async with connect(provider.ENDPOINT, open_timeout=20, ping_interval=20, ping_timeout=30,
+                               close_timeout=5, max_size=262144, max_queue=16,
+                               user_agent_header="HarbourNow/2.0 (https://coolcode.ca/harbournow/)") as socket:
+                await provider.session(socket, store, stop)
             if not stop.is_set():
                 raise StreamFailure("stream_closed")
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            # Never log the request, raw exception text, key, or response payload.
             code, reason = stream_failure_reason(exc)
-            LOG.warning("AIS connection interrupted (%s, %s); reconnecting", code, type(exc).__name__)
-            store.meta("connection", {"state": "reconnecting", "at": time.time(), "reason_code": code, "reason": reason})
-            await asyncio.sleep(backoff+random.uniform(0, backoff/3))
+            LOG.warning("AIS connection interrupted (%s, %s). Reconnecting.", code, type(exc).__name__)
+            store.meta("connection", {"state": "reconnecting", "at": time.time(), "subscribed": False,
+                                      "reason_code": code, "reason": reason})
+            if time.monotonic()-start > 60:
+                backoff = 2
+            try:
+                await asyncio.wait_for(stop.wait(),backoff+random.uniform(0,backoff/3))
+            except asyncio.TimeoutError:
+                pass
             backoff = min(120, backoff*2)
 
 
@@ -279,13 +238,28 @@ def handler_factory(store, origins, web_root):
                 harbour = query.get("harbour", [store.config["harbours"][0]["id"]])[0]
                 if harbour not in ids:
                     raise ValueError("Unknown harbour")
-                base = {"generated_at": utc(now), "source": "AISStream", "retention_days": store.config["retention_days"], "stale_seconds": store.config["stale_seconds"]}
+                base = {"generated_at": utc(now), "source": SOURCE, "licence": "/api/v1/licence", "attribution": TERMS["attribution"], "retention_days": store.config["retention_days"], "stale_seconds": store.config["stale_seconds"]}
                 if parsed.path == "/api/v1/health":
                     meta = store.metadata()
                     connection = meta.get("connection", {"state": "starting"})
-                    latest = meta.get("last_observation_at")
-                    fresh = latest is not None and now-latest < store.config["stale_seconds"]
-                    return self._json(200, {**base, "service": "ok", "feed": connection, "observations_fresh": fresh, "last_observation_at": utc(latest), "configured": meta.get("configured", False)})
+                    latest, coverage = store.coverage(now)
+                    fresh = any(b['fresh'] for b in coverage.values())
+                    return self._json(200, {**base, "service": "ok", "coverage":coverage, "feed": connection, "observations_fresh": fresh, "last_observation_at": utc(latest), "configured": meta.get("configured", False)})
+                if parsed.path == "/api/v1/licence":
+                    return self._json(200, {**base, **TERMS})
+                if parsed.path == "/api/v1/database":
+                    table = query.get("table",["ships"])[0]
+                    after = query.get("after",["0"])[0]
+                    if not re.fullmatch(r"[0-9]{1,18}", after) or set(query) - {"table","after"}:
+                        raise ValueError("Bad cursor")
+                    tables = ["ships","positions","states","events"]
+                    if table not in tables:
+                        raise ValueError("Unknown table")
+                    records, cursor = store.database(table, int(after))
+                    next_page = f"/api/v1/database?table={table}&after={cursor}" if cursor else None
+                    return self._json(200, {**base, **TERMS, "table":table, "records":records,
+                                            "tables":{t:f"/api/v1/database?table={t}" for t in tables},
+                                            "next":next_page, "live":True}, "public, max-age=15")
                 if parsed.path == "/api/v1/harbours":
                     return self._json(200, {**base, "harbours": store.config["harbours"]}, "public, max-age=300")
                 if parsed.path == "/api/v1/ships":
@@ -323,11 +297,15 @@ def handler_factory(store, origins, web_root):
 async def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     config = load_config(os.getenv("HARBOUR_CONFIG", str(ROOT / "config/harbours.json")), os.getenv("HARBOUR_PORTS", ""))
-    db_path = Path(os.getenv("DATABASE_PATH", "/data/harbournow.sqlite"))
+    # Keep the original, independently licensed data out of the new API.
+    original = Path(os.getenv("DATABASE_PATH", "/data/harbournow.sqlite"))
+    db_path = original.with_name(original.stem + ".openwaters.sqlite")
     db_path.parent.mkdir(parents=True, exist_ok=True)
     store = Store(str(db_path), config)
-    key = os.getenv("AISSTREAM_API_KEY", "").strip()
-    store.meta("configured", bool(key))
+    enabled = os.getenv("HARBOUR_OFFLINE", "0") != "1"
+    store.prune(time.time())
+    store.meta("configured", enabled)
+    store.meta("connection", {"state": "starting" if enabled else "offline", "at":time.time(), "subscribed":False})
     origins = {x.strip().rstrip("/") for x in os.getenv("ALLOWED_ORIGINS", "https://coolcode.ca,https://jsdyer.github.io").split(",") if x.strip()}
     server = BoundedHTTPServer((os.getenv("BIND_HOST", "127.0.0.1"), int(os.getenv("PORT", "8090"))), handler_factory(store, origins, ROOT / "dist"))
     server.daemon_threads = True
@@ -338,11 +316,8 @@ async def main():
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stop.set)
-    task = asyncio.create_task(collect(store, key, stop)) if key else None
+    task = asyncio.create_task(collect(store, stop)) if enabled else None
     cleanup = asyncio.create_task(maintenance(store, stop))
-    if not key:
-        store.meta("connection", {"state": "not_configured", "at": time.time()})
-        LOG.warning("AISSTREAM_API_KEY is not configured; serving explicit offline state")
     await stop.wait()
     await cleanup
     if task:

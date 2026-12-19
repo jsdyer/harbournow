@@ -12,7 +12,9 @@ from urllib.error import HTTPError
 
 from collector.model import normalize, inside, parse_time
 from collector.store import Store
-from collector.app import BoundedHTTPServer, handler_factory, load_config, maintenance, collect, subscription_compressed, stream_failure_reason, StreamFailure
+from collector.app import BoundedHTTPServer, handler_factory, load_config, maintenance, collect, stream_failure_reason, StreamFailure
+from collector.openwaters import boxes, observation, session
+from collector.model import utc
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,7 +24,7 @@ def config():
 
 
 def point(stamp,lat=0,lon=0,speed=5):
-    return {"mmsi":"123456789","name":"Test ship","lat":lat,"lon":lon,"speed":speed,"position_at":stamp,"observed_at":stamp}
+    return {"source":"station:example","mmsi":"123456789","name":"Test ship","lat":lat,"lon":lon,"speed":speed,"position_at":stamp,"observed_at":stamp}
 
 
 class NormalizationTests(unittest.TestCase):
@@ -104,18 +106,18 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.snapshot('test',10000+31*86400),[])
 
     def test_static_data_does_not_make_position_fresh(self):
-        self.store.ingest(point(10000));self.store.ingest({'mmsi':'123456789','observed_at':12000,'static_at':12000,'destination':'Halifax'})
+        self.store.ingest(point(10000));self.store.ingest({'source':'udp:demo','mmsi':'123456789','observed_at':12000,'static_at':12000,'destination':'Halifax'})
         ship=self.store.snapshot('test',12000)[0];self.assertEqual(ship['position_at'],10000);self.assertTrue(ship['stale']);self.assertEqual(ship['destination'],'Halifax')
 
     def test_split_static_reports_preserve_fields_from_the_other_valid_part(self):
         self.store.ingest(point(10000))
-        self.store.ingest({'mmsi':'123456789','observed_at':10001,'static_at':10001,'name':'KNOWN NAME','ship_type':70,'callsign':'KNOWN'})
+        self.store.ingest({'source':'udp:demo','mmsi':'123456789','observed_at':10001,'static_at':10001,'name':'KNOWN NAME','ship_type':70,'callsign':'KNOWN'})
         part_a={'MessageType':'StaticDataReport','MetaData':{'MMSI':123456789,'ShipName':'STALE META'},'Message':{'StaticDataReport':{'Valid':True,'ReportA':{'Valid':True,'Name':'NEW NAME'},'ReportB':{'Valid':False,'ShipType':0,'CallSign':''}}}}
-        self.store.ingest(normalize(part_a,10002))
+        self.store.ingest(dict(normalize(part_a,10002),source="udp:test"))
         ship=self.store.snapshot('test',10002)[0]
         self.assertEqual(ship['ship_type'],70);self.assertEqual(ship['callsign'],'KNOWN');self.assertEqual(ship['name'],'NEW NAME')
         part_b={'MessageType':'StaticDataReport','MetaData':{'MMSI':123456789,'ShipName':'STALE META'},'Message':{'StaticDataReport':{'Valid':True,'ReportA':{'Valid':False,'Name':'INVALID NAME'},'ReportB':{'Valid':True,'ShipType':52,'CallSign':'NEW CALL'}}}}
-        self.store.ingest(normalize(part_b,10003));ship=self.store.snapshot('test',10003)[0]
+        self.store.ingest(dict(normalize(part_b,10003),source="udp:test"));ship=self.store.snapshot('test',10003)[0]
         self.assertEqual(ship['name'],'NEW NAME');self.assertEqual(ship['ship_type'],52);self.assertEqual(ship['callsign'],'NEW CALL')
 
     def test_vessel_moving_between_harbours_is_not_current_in_previous_harbour(self):
@@ -154,8 +156,29 @@ class ConfigTests(unittest.TestCase):
 
 
 class ConnectionTests(unittest.TestCase):
-    def test_compressed_subscription_and_ingestion_without_exposing_key(self):
-        store=Store(':memory:',config())
+    def message(self, **changes):
+        return dict(dict(type='event', msg_type='PositionReport', source='station:example',
+                         license='CC0-1.0', synthesized=False, mmsi=123456789,
+                         time=utc(time.time()), lat=0, lon=0,
+                         message={'UserID':123456789,'Valid':True,'Sog':2}), **changes)
+
+    def test_allowlist_time_and_malformed_frames(self):
+        now = time.time()
+        self.assertEqual(observation(self.message(),now)['source'],'station:example')
+        self.assertEqual(observation(self.message(source='udp:demo'),now)['speed'],2)
+        for args in [dict(source=s) for s in ['aisstream','aishub','new-source','udp:','station:<x>',None]] + [
+                dict(synthesized=True),dict(synthesized=None),dict(license='other'),
+                dict(time=utc(now-91)),dict(time=utc(now+11)),dict(time="2026-12-19"),
+                dict(time=None),dict(mmsi=234567890),dict(lat=True),dict(type='error'),
+                dict(msg_type='BaseStationReport'),dict(message={'Valid':False})]:
+            with self.subTest(args=args):
+                self.assertIsNone(observation(self.message(**args),now))
+        c=config()
+        c['harbours'][0]['subscription_bbox']=[[-40,-50],[40,50]]
+        with self.assertRaises(ValueError):boxes(c)
+
+    def test_connected_without_ack_and_no_key_sent(self):
+        store = Store(':memory:',config())
         sent=[]
         async def run():
             stop=asyncio.Event()
@@ -163,56 +186,75 @@ class ConnectionTests(unittest.TestCase):
                 async def __aenter__(self):return self
                 async def __aexit__(self,*args):pass
                 async def send(self,value):sent.append(json.loads(value))
-                def __aiter__(self):return self.messages()
-                async def messages(self):
-                    yield (ROOT/'tests/fixtures/subscription-confirmation.json').read_bytes()
-                    yield json.dumps({'MessageType':'PositionReport','MetaData':{'MMSI':123456789},'Message':{'PositionReport':{'Valid':True,'Latitude':0,'Longitude':0,'Sog':1}}}).encode()
+                async def recv(sock):
+                    if not sent:return '{"type":"welcome","limits":{"area":100}}'
                     stop.set()
+                    return json.dumps(self.message())
             with patch('websockets.asyncio.client.connect',return_value=Socket()) as mock:
-                with patch('collector.app.asyncio.sleep',side_effect=AssertionError('A valid confirmation must not trigger reconnect backoff')):
-                    await collect(store,'TEST_SECRET_NOT_REAL',stop)
-                self.assertEqual(mock.call_args.kwargs['compression'],'deflate')
+                await collect(store,stop)
+                self.assertEqual(mock.call_args.args,('wss://ais.openwaters.io/v1/stream',))
                 self.assertLessEqual(mock.call_args.kwargs['max_size'],262144)
         asyncio.run(run())
-        self.assertEqual(sent[0]['APIKey'],'TEST_SECRET_NOT_REAL')
-        self.assertEqual(len(sent[0]['BoundingBoxes']),1)
+        self.assertEqual(sent,[{'type':'subscribe','bbox':[[-3,-3,3,3]],'snapshot':False}])
         self.assertEqual(len(store.snapshot('test',time.time())),1)
-        self.assertTrue(store.metadata()['connection']['compression_confirmed'])
-        self.assertNotIn('TEST_SECRET_NOT_REAL',json.dumps(store.metadata()))
+        self.assertTrue(store.metadata()['connection']['subscribed'])
+        self.assertTrue(store.coverage(time.time())[1]['test']['fresh'])
+        self.assertFalse(store.coverage(time.time()+1000)[1]['test']['fresh'])
         store.db.close()
 
-    def test_legacy_confirmation_is_supported_but_missing_or_false_is_not(self):
-        self.assertTrue(subscription_compressed({'Message':{'SubscriptionConfirmation':{'CompressionEnabled':True}}}))
-        for message, code in [({'Message':{'CompressionEnabled':False}},'compression_not_confirmed'),({'Message':{}},'invalid_confirmation'),({'Message':{'CompressionEnabled':'true'}},'invalid_confirmation')]:
-            with self.assertRaises(StreamFailure) as caught:subscription_compressed(message)
-            self.assertEqual(caught.exception.code,code)
+    def test_filtered_traffic_and_silent_socket_both_timeout(self):
+        async def test(mode):
+            store=Store(':memory:',config())
+            self.addCleanup(store.db.close)
+            class Socket:
+                sent=False
+                async def recv(sock):
+                    if not sock.sent:return '{"type":"welcome"}'
+                    if mode=='silence':await asyncio.sleep(10)
+                    return json.dumps(self.message(source='aishub'))
+                async def send(sock,value):sock.sent=True
+            with self.assertRaises(StreamFailure) as caught:
+                await session(Socket(),store,asyncio.Event(),.03)
+            self.assertEqual(caught.exception.code,'silent_feed')
+            self.assertIsNone(store.coverage(time.time())[0])
+        for mode in ('silence','filtered'):asyncio.run(test(mode))
 
-    def test_error_codes_never_echo_provider_payloads_or_secret_text(self):
-        for exception, expected in [(StreamFailure('subscription_rejected'),'subscription_rejected'),(StreamFailure('compression_not_confirmed'),'compression_not_confirmed'),(OSError('SECRET_KEY=private upstream payload'),'network_error'),(TimeoutError('private'),'connection_timeout'),(RuntimeError('private'),'collector_error')]:
+    def test_redacted_failures_and_reconnect(self):
+        for exception,expected in [(StreamFailure('subscription_rejected'),'subscription_rejected'),
+                (OSError('sensitive response'),'network_error'),(TimeoutError('sensitive response'),'connection_timeout'),
+                (RuntimeError('sensitive response'),'collector_error')]:
             code,reason=stream_failure_reason(exception)
             self.assertEqual(code,expected)
-            self.assertNotIn('private',reason)
-            self.assertNotIn('SECRET_KEY',reason)
-
-    def test_provider_rejection_and_bad_compression_record_distinct_redacted_health(self):
-        for envelope, expected in [({'error':'SECRET_KEY=must_not_leak'},'subscription_rejected'),({'MessageType':'SubscriptionConfirmation','Message':{'CompressionEnabled':False}},'compression_not_confirmed')]:
+            self.assertNotIn('sensitive',reason)
+        async def run():
             store=Store(':memory:',config())
-            async def run():
-                stop=asyncio.Event()
-                class Socket:
-                    async def __aenter__(self):return self
-                    async def __aexit__(self,*args):pass
-                    async def send(self,value):pass
-                    def __aiter__(self):return self.messages()
-                    async def messages(self):yield json.dumps(envelope).encode()
-                async def finish_backoff(_):stop.set()
-                with patch('websockets.asyncio.client.connect',return_value=Socket()),patch('collector.app.asyncio.sleep',side_effect=finish_backoff):
-                    await collect(store,'PRIVATE_KEY',stop)
-            asyncio.run(run())
+            stop=asyncio.Event()
+            class Socket:
+                sent=False
+                async def __aenter__(self):return self
+                async def __aexit__(self,*args):pass
+                async def recv(sock):
+                    if not sock.sent:return '{"type":"welcome"}'
+                    stop.set()
+                    return '{"type":"error","message":"sensitive response"}'
+                async def send(sock,val):sock.sent=True
+            with patch('websockets.asyncio.client.connect',return_value=Socket()):
+                await collect(store, stop)
             state=store.metadata()['connection']
-            self.assertEqual(state['reason_code'],expected)
-            self.assertNotIn('SECRET_KEY',json.dumps(state));self.assertNotIn('PRIVATE_KEY',json.dumps(state))
+            self.assertEqual(state['reason_code'],'subscription_rejected')
+            self.assertNotIn('sensitive',json.dumps(state))
             store.db.close()
+        asyncio.run(run())
+
+    def test_never_serve_legacy_database(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as directory:
+            path=str(Path(directory)/'legacy.sqlite')
+            old=sqlite3.connect(path)
+            old.execute("CREATE TABLE ships (mmsi TEXT PRIMARY KEY)")
+            old.close()
+            with self.assertRaises(ValueError):Store(path,config())
+            self.assertEqual(Path(path).stat().st_size>0,True)
 
 
 class APITests(unittest.TestCase):
@@ -225,6 +267,26 @@ class APITests(unittest.TestCase):
     def test_health_is_honest_without_key(self):
         with self.fetch('/api/v1/health') as r:
             data=json.load(r);self.assertEqual(data['service'],'ok');self.assertFalse(data['configured']);self.assertFalse(data['observations_fresh'])
+    def test_source_and_open_database(self):
+        stamp=time.time()
+        self.assertFalse(self.store.ingest(dict(point(stamp),source="aishub")))
+        for i in range(501):
+            self.store.ingest(dict(point(stamp),mmsi=str(123456789+i)))
+        with self.fetch('/api/v1/licence') as response:
+            self.assertIn('odbl/1-0',json.load(response)['licence'])
+        with self.fetch('/api/v1/database') as response:
+            out=json.load(response)
+        self.assertEqual(len(out['records']),500)
+        self.assertEqual(out['source'],'Open Waters AIS')
+        self.assertEqual(set(out['tables']),{'ships','positions','states','events'})
+        with self.fetch(out['next']) as response:
+            self.assertEqual(len(json.load(response)['records']),1)
+        for table in ['ships','positions','states']:
+            with self.fetch(out['tables'][table]) as response:
+                self.assertTrue(all(row['source']=='station:example' for row in json.load(response)['records']))
+        for query in ['?table=metadata','?after=-1','?after=9000000000000000000000']:
+            with self.assertRaises(HTTPError):self.fetch('/api/v1/database'+query)
+
     def test_cors_allows_only_configured_origin(self):
         with self.fetch('/api/v1/health','https://coolcode.ca') as r:self.assertEqual(r.headers['Access-Control-Allow-Origin'],'https://coolcode.ca')
         with self.assertRaises(HTTPError) as error:self.fetch('/api/v1/health','https://evil.example')

@@ -10,3 +10,19 @@
 
 .map-jump{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}.map-jump select{max-width:100%;min-width:0}.map-jump label{font-weight:650}#in-view{margin:.35rem 0 .65rem}#map-empty{pointer-events:none}
 .map-jump[hidden]{display:none}
+
+/* The collector can be connected while an individual harbour is silent. */
+#connection-banner {margin-bottom:1rem;overflow-wrap:anywhere}
+#reception {margin:0 0 1.2rem;background:#fff;border-radius:8px;border:1px solid var(--line)}
+#reception summary {padding:.72rem 1rem;color:var(--ink);font-weight:700;cursor:pointer}
+#coverage-help {margin:0 1rem .6rem;font-size:.9rem;color:var(--muted)}
+#coverage-list {list-style:none;padding:0 1rem;margin:0 0 .9rem;display:grid;gap:0 1.4rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+#coverage-list li {border-top:1px solid var(--line);padding:.6rem 0}
+#coverage-list strong,#coverage-list span {display:block;overflow-wrap:anywhere}
+#coverage-list span {font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#coverage-list span.fresh {color:#006158}
+#coverage-list span.older {color:#87520c}
+.data-credit {font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+#counts-credit {margin:-.7rem 0 .7rem}
+#map-credit,#diary-credit {padding:.6rem 0;border-bottom:1px solid var(--line)}
+.detail dd,.vessel-row,.detail h2 {overflow-wrap:anywhere}

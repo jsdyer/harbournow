@@ -2,6 +2,7 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from pathlib import Path
+from datetime import datetime, timezone
 import json
 import os
 import threading
@@ -14,13 +15,31 @@ thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
 url=f'http://127.0.0.1:{server.server_address[1]}'
 now=time.time()
 harbours=json.loads((ROOT/'config/harbours.json').read_text())['harbours']
+provider='Open Waters AIS'
+def iso(age=0):
+    return datetime.fromtimestamp(now-age,timezone.utc).isoformat()
 def mock(route):
     path=route.request.url
+    old=provider=='AISStream'
     if '/api/v1/harbours' in path:data={'harbours':harbours}
-    elif '/health' in path:data={'configured':True,'observations_fresh':True,'feed':{'state':'connected'},'last_observation_at':'2026-11-25T00:00:00Z'}
-    elif '/ships' in path:data={'generated_at':'2026-11-25T00:00:00Z','ships':[{'mmsi':'123456789','name':'TEST VESSEL <script>','lat':44.65,'lon':-63.565,'speed':2.1,'ship_type':70,'position_at':now,'stale':False,'state':{'anchored':False}}]}
-    elif '/events' in path:data={'events':[{'mmsi':'123456789','name':'TEST VESSEL','kind':'entry','time':now}]}
+    elif '/health' in path:
+        data={'configured':True,'observations_fresh':not old,'feed':{'state':'connected'},
+              'last_observation_at':iso(1800 if old else 0)}
+        if not old:
+            data['feed']['subscribed']=True
+            data['coverage']={'halifax':{'last_observation_at':iso(),'fresh':True},
+                             'vancouver':{'last_observation_at':iso(1800),'fresh':False},
+                             'hamilton':{'last_observation_at':None,'fresh':False}}
+    elif '/ships' in path:
+        stale=old or 'harbour=vancouver' in path
+        data={'generated_at':iso(),'ships':[] if 'harbour=hamilton' in path else [{
+            'mmsi':'123456789','name':'TEST VESSEL <script>','lat':44.65,'lon':-63.565,'speed':2.1,
+            'ship_type':70,'position_at':now-(1800 if stale else 0),'stale':stale,'state':{'anchored':False},
+            'source':'station:demo' if not old else None}]}
+    elif '/events' in path:data={'events':[{'mmsi':'123456789','name':'TEST VESSEL','kind':'entry','time':now,
+                                            'source':'udp:demo' if not old else None}]}
     else:data={'track':[{'time':now-120,'lat':44.64,'lon':-63.56},{'time':now,'lat':44.65,'lon':-63.565}]}
+    data['source']=provider
     route.fulfill(status=200,content_type='application/json',body=json.dumps(data),headers={'Access-Control-Allow-Origin':'*'})
 try:
     with sync_playwright() as p:
@@ -131,7 +150,7 @@ try:
         held=[]
         page.route('**/events?*hours=168',lambda route:held.append(route))
         page.route('**/events?*hours=720',lambda route:route.fulfill(
-            json={'events':[{'name':'MONTH ONLY','kind':'entry','time':now,'mmsi':'123456789'}]},
+            json={'source':provider,'events':[{'source':'station:month','name':'MONTH ONLY','kind':'entry','time':now,'mmsi':'123456789'}]},
             headers={'Access-Control-Allow-Origin':'*'}))
         with page.expect_request('**/events?*hours=168'):
             page.select_option('#period','168')
@@ -141,7 +160,18 @@ try:
         mock(held[0])
         page.locator('#events').get_by_text('MONTH ONLY').wait_for()
         assert page.locator('#export').is_enabled()
+        with page.expect_download() as capture:
+            page.locator('#export').click()
+        exported=capture.value.path().read_text()
+        assert 'MONTH ONLY' in exported and 'station:month' in exported
+        assert 'ODbL' in exported and 'https://harbour.example.test/api/v1/database' in exported
         page.locator('.vessel-row').click()
+        assert 'Volunteer station' in page.inner_text('#detail')
+        assert 'station:demo' not in page.inner_text('#detail')
+        for pane in ('#map-credit','#diary-credit'):
+            assert 'Open Waters AIS volunteer database' in page.inner_text(pane)
+            assert page.locator(pane+' a[href$="/database"]').get_attribute('href')=='https://harbour.example.test/api/v1/database'
+            assert page.locator(pane+' a[href$="/licence"]').get_attribute('href')=='https://harbour.example.test/api/v1/licence'
         assert page.locator('#detail h2').inner_text()=='TEST VESSEL <script>'
         page.locator('#search').fill('not present');assert page.locator('.vessel-row').count()==0
         assert 'No matching' in page.inner_text('#mix-live')
@@ -171,6 +201,36 @@ try:
         assert default_page.locator('#ferry-activity').is_hidden()
         assert 'unavailable' in default_page.inner_text('#boundary-note')
         assert not default_errors,default_errors
+        default_page.set_viewport_size({'width':320,'height':790})
+        default_page.locator('#coverage-summary').click()
+        assert '1 of 10 reporting' in default_page.inner_text('#coverage-summary')
+        assert default_page.locator('#coverage-list li').count()==10
+        assert 'No position on record' in default_page.inner_text('#coverage-list')
+        assert 'Older' in default_page.inner_text('#coverage-list')
+        assert default_page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        default_page.select_option('#harbour','vancouver')
+        default_page.wait_for_function("document.querySelector('#connection-banner').textContent.includes('No recent positions')")
+        assert default_page.inner_text('#count')=='0'
+        assert 'older positions' in default_page.inner_text('#map-empty')
+        default_page.locator('#stale').check()
+        assert 'Older position' in default_page.inner_text('#vessels')
+        default_page.select_option('#harbour','hamilton')
+        default_page.wait_for_function("document.querySelector('#connection-banner').textContent.includes('No local position')")
+        assert 'No positions available' in default_page.inner_text('#map-empty')
+        provider='AISStream'
+        default_page.goto(url+'/index.html?harbour=halifax')
+        default_page.get_by_text('Waiting for fresh observations',exact=True).wait_for()
+        assert 'connection is open' in default_page.inner_text('#connection-banner')
+        assert 'AISStream' in default_page.inner_text('#map-credit')
+        assert 'Open Waters' not in default_page.inner_text('#diary-credit')
+        assert not default_page.locator('a[href$="/api/v1/database"]').count()
+        assert default_page.locator('#export').is_disabled()
+        assert default_page.locator('#reception').is_hidden()
+        provider='Open Waters AIS'
+        default_page.click('#refresh')
+        default_page.get_by_text('Observations connected',exact=True).wait_for()
+        assert 'Open Waters' in default_page.inner_text('#diary-credit')
+        assert default_page.locator('#export').is_enabled()
         default_page.unroute(default_origin+'/api/v1/**')
         default_page.route(default_origin+'/api/v1/**',lambda route:route.fulfill(status=503,body='offline'))
         default_page.goto(url+'/index.html?harbour=vancouver')

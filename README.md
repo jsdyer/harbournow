@@ -12,11 +12,11 @@ AIS receiver coverage. Disconnected or stale states are explicit; the page never
 presents example ships as real observations.
 
 <!-- coolcode:guide -->
-Open Halifax and check **Scheduled cruise calls**. If the access check stopped before a download, the number of calls is unknown. Open the port’s own schedule. The vessel map uses a separate observation feed.
+Choose Halifax or Vancouver and compare the local time of the last reported position with the time you visit. Open **Reception by harbour** on an Open Waters collector to compare areas. A map without recent positions can mean a gap in receiver coverage. **Show older positions** reveals retained sightings with their original times. Search by vessel name or MMSI and select a ship to inspect its recorded track.
 
-Compare the reported types in your filtered list with two saved December 2026 examples. A type can suggest a common use, but the observations cannot establish the purpose of a trip.
-Select a local hour to compare historical passenger ferry traffic in both directions, or choose Halifax or Vancouver to see scheduled cruise calls and terminal schedule links, search a vessel name or MMSI, and select a ship for details and its recorded track. Older positions are hidden initially; enable “Show older positions” to inspect them with their original timestamps. Entries/exits require consecutive observations across a configurable boundary, and a first sighting is not an arrival. “Time observed at anchor” begins after compatible observations in an approximate anchorage zone and resets after a long gap. Connect the HTTPS address of an installed Harbour Now collector under “Connect a collector”; never enter the AISStream key in the browser.
- Port of registry is an administrative designation. The small-vessel extract identifies boats by official number and omits vessel names and IMO numbers. A live vessel links to a registry record only when a valid IMO number has one matching entry.
+The movement diary needs consecutive reports across a boundary. First sightings and sightings after a long gap do not establish arrivals. Time observed at anchor starts after compatible reports in an approximate anchorage zone and resets after a long gap. The source and licence appear below the map and beside the diary. The earlier December 2026 vessel type examples use AISStream. Use this tool for exploration only.
+
+Compare passenger ferry boardings by local hour or open **Scheduled cruise calls**. When the access check stops before a schedule download, the number of calls is unknown. Check the port’s own schedule. A registry port is an administrative designation. The small-vessel extract omits names and IMO numbers. A live vessel links to a registry record only when its IMO number has one matching entry.
 <!-- /coolcode:guide -->
 
 
@@ -26,7 +26,7 @@ Map shortcuts such as [Bedford Basin](https://coolcode.ca/harbournow/?harbour=ha
 
 The default remains Halifax and Vancouver. Eight opt-in areas are bundled in `config/optional-ports.json`. Their IDs are victoria, nanaimo, prince-rupert, saint-john, st-johns, montreal, quebec-city, hamilton. These are editorial map windows and rough crossing polygons. Inspect them against the map before interpreting a crossing. There is no anchorage classification for these areas. Ferry counts and cruise schedules need separate sources. Actual AIS coverage depends on local reception.
 
-In the existing Compose directory run `git pull --ff-only`. Edit the existing `.env` and set one line to `HARBOUR_PORTS=all`, or choose a subset such as `HARBOUR_PORTS=victoria,nanaimo,saint-john,st-johns`. Keep the key, origins and existing mounted harbour configuration intact. If a custom base configuration already defines a preset ID, omit that ID from the selection. Duplicate or unknown IDs fail startup.
+In the existing Compose directory run `git pull --ff-only`. Edit the existing `.env` and set one line to `HARBOUR_PORTS=all`, or choose a subset such as `HARBOUR_PORTS=victoria,nanaimo,saint-john,st-johns`. Keep the existing origins and mounted harbour configuration intact. If a custom base configuration already defines a preset ID, omit that ID from the selection. Duplicate or unknown IDs fail startup.
 
 ```sh
 docker compose up -d --build harbournow
@@ -36,7 +36,7 @@ curl -fsS http://127.0.0.1:8090/api/v1/harbours | python3 -m json.tool
 python3 scripts/check_ports.py
 ```
 
-The image reads the additional definitions at startup. One existing AISStream connection subscribes to the combined list. The public picker reads the collector’s list and may cache it for five minutes. Check again after traffic has accumulated. A configured area can have zero recent observations even while other ports are busy. Initial sightings do not establish arrival times. Watch CPU, memory and database growth as more areas are enabled. History starts when observations arrive. To return to the base list, clear HARBOUR_PORTS and run `docker compose up -d --force-recreate harbournow`. This preserves the named volume and existing retention policy. Avoid removing volumes.
+The image reads the additional definitions at startup. One Open Waters connection subscribes to the combined list. The public picker reads the collector’s list and may cache it for five minutes. Check again after traffic has accumulated. A configured area can have zero recent observations even while other ports are busy. Initial sightings do not establish arrival times. Watch CPU, memory and database growth as more areas are enabled. History starts when observations arrive. To return to the base list, clear HARBOUR_PORTS and run `docker compose up -d --force-recreate harbournow`. This preserves the named volume and existing retention policy. Avoid removing volumes.
 
 For a custom area, add an entry to the mounted `config/harbours.json` using a unique ID, name, IANA timezone, centre, zoom, subscription box, boundary polygon, anchorage polygon or empty list, and a boundary note. Points use latitude then longitude. Keep the observation polygon inside the subscription box so crossings can be seen. Recreate the container after editing. The combined maximum is 20 areas. Changing a polygon resets crossing continuity for that area. The original two shapes remain unchanged.
 
@@ -45,7 +45,7 @@ For a custom area, add an entry to the mounted `config/harbours.json` using a un
 - Responsive map with OpenStreetMap tiles, selectable vessels, zoom/pan and tracks.
 - Name/MMSI/callsign/destination search, vessel-type filters and explicit stale observations.
 - Movement diary, 24-hour / 7-day / 30-day views and CSV export. Changing the period clears the previous rows and disables the CSV until records for the selected period arrive. The harbour counters always cover 24 hours.
-- One compressed AISStream WebSocket for all configured areas; exponential reconnect backoff.
+- One anonymous Open Waters v1 stream for all areas. An idle stream reconnects after five minutes without an eligible position.
 - Server-side SQLite storage, bounded read-only JSON API, retention cleanup and Docker health check.
 - No visitor accounts or browser-exposed service key.
 
@@ -59,11 +59,17 @@ Harbour timestamps, cruise date filtering and the initial ferry hour use local p
 
 ## Data and interpretation
 
-[AISStream](https://aisstream.io/documentation) aggregates AIS observations. Receiver coverage varies and the service has no delivery/uptime guarantee. Not all vessels transmit AIS, not all transmissions are received, and destinations are vessel-reported text. This tool is not for navigation.
+Contains information from the [Open Waters AIS volunteer database](https://openwaters.io/ais/), available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+Harbour Now uses a single [Open Waters v1 stream](https://openwaters.io/api/ais/) for non-commercial use. Its volunteer-derived database is also available under ODbL 1.0 through `/api/v1/database`. Each table has a bounded page size of 500. Follow the links in `tables` and each subsequent `next` until null. Pages read a changing database. Keep the credit, licence and per-record source when exporting. Individual volunteer receptions are CC0 1.0. The offer covers the filtered vessel data, sampled tracks, crossing states and inferred events. Separate schedules, historical examples, passenger tables and official registers retain their own terms.
+
+Only original, recent `station:` and `udp:` messages explicitly marked CC0-1.0 can enter this database. We exclude synthesized messages, snapshots, AISStream, AISHub and unreviewed sources. See [source rules](https://openwaters.io/ais/faq/license/). The old VPS remains a distinct source until its operator updates it. No earlier observations enter the new database.
+
+ Receiver coverage varies and the service has no delivery/uptime guarantee. Not all vessels transmit AIS, not all transmissions are received, and destinations are vessel-reported text. This tool is not for navigation.
 
 The harbour/anchorage polygons are approximate observation areas, not official port limits or assigned anchorages. An entry/exit requires two consecutive reports on the new side of a boundary. A gap longer than 10 minutes or a boundary configuration change resets continuity without inventing an arrival. Anchorage classification requires the configured anchorage zone plus reported anchored status or speed of at most 0.5 knots, sustained across at least two minutes of observations. A new gap resets the timer; this is not total voyage/port waiting time.
 
-Source observation times remain separate from API generation times. Missing source timestamps use collector receipt time; invalid, future or very old supplied timestamps are rejected. Track points are retained at up to one per minute per vessel, and lines break over gaps. By default observations/events expire after 30 days. Historical events carry a boundary fingerprint. They are observations made by this installation, not a comprehensive historical AIS archive. Confirm AISStream's terms for your intended public redistribution/retention before publishing a historical dataset.
+Source observation times remain separate from API generation times. The collector rejects missing or invalid times and accepts positions between 90 seconds old and 10 seconds ahead of the host clock. Track points are retained at up to one per minute per vessel, and lines break over gaps. By default observations/events expire after 30 days. Historical events carry a boundary fingerprint. They are observations made by this installation, not a comprehensive historical AIS archive.
 
 ## Local development
 
@@ -77,7 +83,7 @@ python3 scripts/build.py
 python3 -m http.server 8000 --directory dist
 ```
 
-The offline build requires Python's standard library only. The collector additionally needs the pinned `websockets` package. For a local collector without a key (explicit offline status), use:
+The offline build requires Python's standard library only. The collector additionally needs the pinned `websockets` package. For a local collector with an anonymous subscription use the following command. Prefix it with `HARBOUR_OFFLINE=1` to disable outbound access.
 
 ```sh
 DATABASE_PATH=./data/harbournow.sqlite PORT=8090 python3 -m collector.app
@@ -106,11 +112,11 @@ in this file. Rebuild and publish via the Pages workflow.
 
 The Pages workflow checks JavaScript logic, Python collector/builder behaviour and browser smoke tests before deploying `dist/`. PRs never deploy. The VPS collector is continuous; there is deliberately no GitHub scheduled polling job. Monitor `/api/v1/health`: `service: ok` means the HTTP process is alive, while `observations_fresh` and `feed.state` describe actual feed health. A Docker health check alone does not prove current AIS coverage.
 
-Only this new repository is in scope for this release. Homepage/Worker/watchdog registrations in the existing central repo are a separate integration step; an unconnected VPS must not be labelled a completed live-data deployment.
+Publishing this repository updates the browser. [Upgrade the separate VPS](docs/VPS.md#upgrade-an-existing-collector) to change the feed.
 
 ## Privacy and credentials
 
-`AISSTREAM_API_KEY` belongs only in the VPS `.env`. `.env`, databases, generated output and logs are excluded from Git and the container build. Server logs omit request queries, raw upstream payloads and exception text. The public API exposes selected observations only and has no administrative/write routes.
+No API key is required. Compose forwards only explicitly listed settings. `.env`, databases, generated output and logs are excluded from Git and the container build. Server logs omit request queries, raw upstream payloads and exception text. The public API exposes selected observations only and has no administrative/write routes.
 
 Search/filter inputs stay in the browser. Fetching observations sends requests to the selected collector; map views request OpenStreetMap tiles. API requests omit cookies and referrers. Optional local storage is namespaced `coolcode:harbournow:api`.
 
@@ -121,6 +127,8 @@ All endpoints are GET/HEAD and return JSON. Parameters are bounded; invalid valu
 | Route | Result |
 | --- | --- |
 | `/api/v1/health` | Service/configuration/feed state and last observation time, no credentials |
+| `/api/v1/licence` | Source, reuse terms and database links |
+| `/api/v1/database` | Current ODbL tables with machine-readable pagination |
 | `/api/v1/harbours` | Current public harbour geometries and display settings |
 | `/api/v1/ships?harbour=halifax` | Up to 2,000 recent vessel records with timestamps/state |
 | `/api/v1/events?harbour=halifax&hours=24` | Most recent 200 observed events within retention |

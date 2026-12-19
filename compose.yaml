@@ -3,7 +3,12 @@ services:
     build: .
     restart: unless-stopped
     init: true
-    env_file: .env
+    # Only forward the settings the collector uses. The former key stays out.
+    environment:
+      HARBOUR_PORTS: "${HARBOUR_PORTS:-}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-https://coolcode.ca,https://jsdyer.github.io}"
+      DATABASE_PATH: "${DATABASE_PATH:-/data/harbournow.sqlite}"
+      HARBOUR_CONFIG: "${HARBOUR_CONFIG:-/app/config/harbours.json}"
     ports:
       - "127.0.0.1:8090:8090"
     volumes:
