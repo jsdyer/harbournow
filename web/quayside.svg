@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 204">
+  <title>A harbour tug passing a coastal lighthouse and a suspension bridge</title>
+  <defs>
+    <pattern id="windows" width="10" height="9" patternUnits="userSpaceOnUse"><path d="M1 1h6v5H1Z" fill="#d5f1e6"/></pattern>
+    <pattern id="cables" width="11" height="140" patternUnits="userSpaceOnUse"><path d="M4 0v140" stroke="#4c8490" stroke-width="1.2"/></pattern>
+    <g id="tower" stroke="#285d6c" fill="none">
+      <path d="M-11 153-8 29M11 153 8 29" stroke-width="5"/>
+      <path d="M-8 33H8L-8 49H8L-9 65H9L-9 81H9M-10 114H10L-11 130H11L-11 146H11" stroke-width="2.5"/>
+      <path d="M-18 151h36v6h-36Z" fill="#275465"/>
+    </g>
+    <g id="gull" fill="none" stroke="#143e51" stroke-width="2" stroke-linecap="round"><path d="M-11 0Q-4-1 0 4Q3-2 11-3"/></g>
+    <g id="tyre"><circle r="11" fill="#113749" stroke="#6a8581" stroke-width="1.5"/><circle r="5" fill="#bc4c35" stroke="#0a2739" stroke-width="2"/></g>
+  </defs>
+  <path fill="#cdf0ed" d="M0 0h740v204H0Z"/>
+  <circle cx="235" cy="81" r="64" fill="#fff4c5"/>
+  <path fill="#fffdf2" d="M52 77h120q1-8-12-8h-12q-6-16-29-12t-24 10H78q-18 1-26 10ZM253 48h122q-14-6-30-5-5-13-20-13t-23 9q-36-1-49 9ZM543 39h88q-3-8-22-7-16-21-32-2-26 0-34 9Z"/>
+  <path fill="#90c9c6" d="M28 149 92 118 134 116 187 96 214 109 267 101 322 123 385 98 446 88 484 102 573 75 628 86 665 70 740 53V164H28Z"/>
+  <path fill="#64a4a7" d="M49 154h75v-19h24v-13h15v-20h9V88h21v16h8V77h6v-5h15v4h5v48h5v-20h16v7h4V90h28v36h7v-20h32v13h7v-10h25v32h18v-30h30v18h8v-21h40V90h15v29h40v24h18v-32h42v8h10v-15h30v26h36v-13h35v23h67v23H49Z"/>
+  <path fill="url(#windows)" opacity=".7" d="M175 90h15v46h-15Zm30-10h18v36h-18Zm51 15h20v30h-20Zm35 17h26v22h-26Zm138 2h16v13h-16Zm102 0h20v13h-20Z"/>
+  <path fill="#468590" d="M70 160 122 138h89l33-10 48 4 54-6 91 11 56-19 69 9 74-23 104-13v75H70Z"/>
+  <path d="M220 100q67-2 120-65 122 119 255 0 66 58 145 38v39H220Z" fill="url(#cables)"/>
+  <path d="M220 100q67-2 120-65 122 119 255 0 66 58 145 38" fill="none" stroke="#285d6c" stroke-width="3"/>
+  <path d="M218 104H740" stroke="#285d6c" stroke-width="8"/>
+  <path d="M218 99H740" stroke="#f2efcf" stroke-width="2"/>
+  <use href="#tower" x="340"/><use href="#tower" x="595"/>
+  <path fill="#4dabb4" d="M0 151h740v53H0Z"/>
+  <path fill="#108396" d="M1 162q80 3 148 0t177 1 113 0 175-2l126 1v42H0Z"/>
+  <path d="M131 157h92m12-1h81m88 33h146m-392 3h58m68-8h105m104-29h71m-98 42h35m30-22h95m16 6h46M73 177h145m-101 4h52" stroke="#bce9e6" stroke-width="2"/>
+  <path d="M120 153h64l8-7h-61Z" fill="#143f50"/>
+  <path d="M148 146v-26l-17 26Zm4 0v-20l12 20Z" fill="#fffeeb"/>
+  <path fill="#224957" d="m529 166 53-10 20-17 38-9 30 7 26-14 44-3v59Z"/>
+  <path fill="#61926c" d="m581 155 21-16 39-12 53 4 32-9 14-4v15l-31 4-13 8-39-4-33 6Z"/>
+  <g transform="translate(645 36)">
+    <path d="m-19 101 9-76h20l9 76Z" fill="#fffae6"/>
+    <path d="M8 25h2l9 76H4Z" fill="#b5cdca"/>
+    <path d="M-12 41h24l2 17h-28ZM-16 74h32l2 18h-36Z" fill="#d24e33"/>
+    <path d="M-12 24V7H12v17ZM-16 7l16-13L16 7ZM-18 23h36v5h-36Z" fill="#183c4b"/>
+    <path d="M-9 10h7v9h-7Zm11 0h7v9H2Z" fill="#ffcf54"/>
+    <path d="M-20 15v9h40v-9ZM0-4v-8" fill="none" stroke="#163e4c" stroke-width="2"/>
+    <path d="M-5 100V86h10v14ZM-3 61h6v8h-6ZM-3 32h6v6h-6Z" fill="#173d4b"/>
+    <path d="M23 97V79h34v18Z" fill="#f8ebcf"/><path d="m18 81 21-17 23 17Z" fill="#b54532"/><path d="M36 97V85h7v12Z" fill="#143849"/>
+  </g>
+  <use href="#gull" x="197" y="43"/><use href="#gull" x="164" y="25"/><use href="#gull" x="124" y="46"/><use href="#gull" x="706" y="34"/>
+  <path d="M45 171q35-12 83-2t143-16l193 7 37 13-76 3-152-4-57 7-128-4Z" fill="#fffce5"/>
+  <g stroke-linejoin="round">
+    <path d="M241 140v-15h31v15m-21-15v15m11-15v15m164 0v-24h48v12m-13-12v15m-21-15v19" fill="none" stroke="#153c50" stroke-width="2"/>
+    <path d="M309 122 296 74l23-4 15 49Z" fill="#183849"/>
+    <path d="m301 95-4-13 24-4 4 13Z" fill="#ffb32e"/>
+    <path d="M271 145v-31h72v-11h71l4 19h30v23Z" fill="#fffbdf" stroke="#133448" stroke-width="3"/>
+    <path d="M263 114h77v6h-77Zm20 13h35v9h-35Z" fill="#173f50"/>
+    <path d="M336 106v-4l-6-23h89l-8 27Z" fill="#fff6d9" stroke="#133448" stroke-width="3"/>
+    <path d="M325 74h99v8h-99ZM340 85h17v14h-14Zm22 0h13v14h-13Zm18 0h14v14h-14Zm19 0h13l-4 14h-9Z" fill="#123848"/>
+    <path d="M341 109h68v25h-68Z" fill="#ffc447"/>
+    <path d="M350 136v-19h13v19m8-20h13v10h-13Zm18 0h13v10h-13Z" fill="#123848"/>
+    <path d="M371 74V26m-23 32h45m-30-15h17m-32 15-36 16m59-31 39 31" fill="none" stroke="#10394b" stroke-width="2.3"/>
+    <path d="m370 26-27 5 27 7Z" fill="#e8593e"/>
+    <path d="m226 137 170-1 90-13-7 21-27 28H254Z" fill="#df5033" stroke="#0c3245" stroke-width="3"/>
+    <path d="m231 141 165-1 85-12-3 8-82 13-158 1Zm18 21 170-1 51-10-19 21H255Z" fill="#102e42"/>
+    <use href="#tyre" x="260" y="147"/><use href="#tyre" x="292" y="147"/><use href="#tyre" x="383" y="146"/><use href="#tyre" x="445" y="137"/>
+    <circle cx="414" cy="146" r="6" fill="#113749" stroke="ivory" stroke-width="2"/>
+    <path d="M168 179q57-16 87-5l131-4 51-5 33-13-11 8q25-8 48 9l41 4-64 1-26-4-69 8-80-1-25 5Z" fill="#fdfae8"/>
+    <path d="m265 184 180-3-12 6h-60l-13 4h-56Z" fill="#096877"/>
+  </g>
+  <path fill="#08667b" d="m71 198 90-4 28 4-44 1Zm342 5 134-9 69 2 41-9 83 1v16H413Z"/>
+  <path d="M201 198h61m271-7h87m-18-4h50m-505 0h18m45-14h27m440 11h59" stroke="#95dbd8" stroke-width="2.6"/>
+</svg>

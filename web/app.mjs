@@ -1,6 +1,6 @@
 import {showMix,examples} from './type-mix.mjs';
 import {buildYear} from './vessel-register/year.mjs';
-import {ferryBoard} from './ferries.mjs';
+import {ferryBoard} from './ferries.mjs?v=hours';
 import {cruiseBoard} from './schedule.mjs';
 import {harbourZone, endpoint, typeName, duration, project, filterShips, segmentTrack} from './core.mjs';
 import {areaReception, aged, canExport, movementCsv, odbl, openWaters, receiver, sameEdition, selectedShips, sourceNotice, statusAge, timestamp} from './reception.mjs';
@@ -157,7 +157,12 @@ function renderMap(){
 }
 function visibleShips(){return filterShips(ships,$('search').value,$('type').value,$('stale').checked);}
 function renderShips(){
-  const shown=visibleShips();$('filtered-count').textContent=`${shown.length} shown`;$('vessels').replaceChildren();
+  const shown=visibleShips();
+  $('clear-filters').hidden=!($('type').value || $('search').value || $('stale').checked);
+  $('show-list').textContent=loaded?'View list ('+shown.length+') ↓':'View list ↓';
+  const locate=$('locate');
+  if(locate)locate.disabled=!shown.some(s=>s.mmsi===selected);
+  $('filtered-count').textContent=`${shown.length} shown`;$('vessels').replaceChildren();
   if(loaded){
     const older=shown.filter(s=>s.stale).length;
     showMix(shown.map(s=>s.ship_type),null,harbour.name+' · Snapshot '+generated+'. One count per vessel identifier in the filtered list, including unknown types. '+older+' older positions included. Bars show shares of the list.');
@@ -185,6 +190,24 @@ async function selectShip(ship){
   const pairs=[['MMSI',ship.mmsi],['Type',typeName(ship.ship_type)],['Speed',ship.speed==null?'Unavailable':ship.speed.toFixed(1)+' knots'],['Course',ship.course==null?'Unavailable':ship.course.toFixed(1)+'°'],['Position observed',fmt(ship.position_at)],['Reported destination',ship.destination||'Not received'],['Callsign',ship.callsign||'Not received'],['Position',`${ship.lat.toFixed(5)}, ${ship.lon.toFixed(5)}`]];
   if(source===openWaters) pairs.push(['Position source',receiver(ship.source)||openWaters]);
   const dl=document.createElement('dl');for(const [name,value] of pairs){const item=document.createElement('div');item.append(text('dt',name),text('dd',value));dl.append(item);}detail.append(dl,text('p',ship.state?.anchored?`Observed at anchor since ${fmt(ship.state.anchor_since)}. This timer describes continuous observations, not the vessel’s full visit.`:'Select a vessel to see up to 24 hours of recorded track. Lines are broken across observation gaps.','caption'));
+  const actions=text('div',null,'ship-actions');
+  const locate=text('button','Centre on map');
+  locate.type='button';
+  locate.id='locate';
+  locate.addEventListener('click',()=>{
+    // Follow the newest matching point, even if the list refreshed after selection.
+    const visible=visibleShips().find(s=>s.mmsi===selected);
+    if(!visible)return;
+    zoom=Math.max(zoom,14);
+    center=project(visible.lat,visible.lon,zoom);
+    renderMap();
+    $('map-title').focus({preventScroll:true});
+    $('map-title').scrollIntoView({block:'start'});
+  });
+  actions.append(locate,link('Vessel list','#vessel-title'),link('Change filters','#filters'));
+  detail.append(actions);
+  detail.focus({preventScroll:true});
+  detail.scrollIntoView({block:'nearest'});
   void addRegistry(ship,detail);
   const generation=requestGeneration;
   try{const result=await get(`track?mmsi=${ship.mmsi}`,AbortSignal.timeout(10000));if(selected===ship.mmsi&&generation===requestGeneration){if(result.source!==source)throw new Error('Source changed');track=Array.isArray(result.track)?result.track:[];renderMap();detail.append(text('p',`${track.length} recorded track points in the past 24 hours.`,'caption'));}}catch{if(generation===requestGeneration)detail.append(text('p','Track could not be loaded. The last vessel details remain available.','caption'));}
@@ -244,6 +267,13 @@ async function connect(value,remember){
 $('connection-form').addEventListener('submit',async e=>{e.preventDefault();try{await connect($('endpoint').value,$('remember').checked);}catch(error){$('connection-error').textContent=error.message;banner('Unable to connect',error.message,'stale');}});
 $('disconnect').addEventListener('click',()=>{try{localStorage.removeItem(storageKey);}catch{}base='';source='';credits('');reception(null);requestGeneration++;loaded=false;ships=[];events=null;dailyEvents=[];track=[];selected=null;$('endpoint').value='';$('remember').checked=false;$('detail').hidden=true;banner('Collector not connected','Connect an HTTPS Harbour Now collector to see observations. No example ships are shown as live data.');renderShips();renderEvents();});
 $('harbour').addEventListener('change',()=>{$('area-warning').hidden=true;requestGeneration++;harbour=harbours.find(h=>h.id===$('harbour').value);const url=new URL(location.href);url.searchParams.set('harbour',harbour.id);url.searchParams.delete('view');history.replaceState(null,'',url);void showSchedule(harbour.id);void showFerries(harbour.id);ships=[];events=null;dailyEvents=[];track=[];selected=null;loaded=false;$('detail').hidden=true;$('boundary-note').textContent=harbour.boundary_note;loadViews();renderShips();renderEvents();if(base){banner('Checking '+harbour.name,'Loading positions and movement history.');refresh();}});
+$('clear-filters').addEventListener('click',()=>{
+  $('search').value='';
+  $('type').value='';
+  $('stale').checked=false;
+  renderShips();
+  $('search').focus();
+});
 for(const id of ['search','type','stale'])$(id).addEventListener(id==='search'?'input':'change',renderShips);
 $('refresh').addEventListener('click',()=>{if(harbour){void showSchedule(harbour.id,true);void showFerries(harbour.id,true);}refresh();});$('period').addEventListener('change',()=>{
   // Keep the independent 24-hour counters. Only the selected diary and CSV expire.

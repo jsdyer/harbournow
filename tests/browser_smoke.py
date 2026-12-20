@@ -110,6 +110,12 @@ try:
         page.get_by_text('Scheduled example',exact=True).wait_for()
         page.locator('[data-ferry="rows"]').get_by_text('1,052.1').wait_for()
         assert page.locator('[data-ferry="hour"]').input_value()=='16'
+        page.locator('[data-ferry="earlier"]').click()
+        assert page.locator('[data-ferry="hour"]').input_value()=='15'
+        page.locator('[data-ferry="later"]').click()
+        hour_link=page.locator('[data-ferry="share"]').get_attribute('href')
+        assert all(part in hour_link for part in ['harbour=vancouver','season=2025%7CFall','hour=16','days=MF','#ferry-activity'])
+        page.locator('[data-ferry="rows"]').get_by_text('1,052.1').wait_for()
         assert not page.locator('[data-ferry="dates"]').is_visible()
         assert page.locator('#cruise-calls tbody tr').count()==1
         assert 'Unpublished' in page.locator('#cruise-calls tbody').inner_text()
@@ -133,6 +139,14 @@ try:
         page.locator('[data-ferry="hour"]').select_option('8')
         assert page.locator('[data-ferry="rows"] tr').last.locator('td').first.inner_text()=='30'
         assert page.locator('[data-ferry="dates"]').is_visible()
+        page.locator('[data-ferry="hour"]').select_option('0')
+        assert page.locator('[data-ferry="earlier"]').is_disabled()
+        page.locator('[data-ferry="hour"]').select_option('23')
+        assert page.locator('[data-ferry="later"]').is_disabled()
+        page.locator('[data-ferry="hour"]').select_option('8')
+        hour_link=page.locator('[data-ferry="share"]').get_attribute('href')
+        assert all(part in hour_link for part in ['harbour=halifax','ferry=woodside','hour=8','#ferry-activity'])
+        assert 'season=' not in hour_link
         page.locator('[data-ferry="day"]').select_option('sun')
         assert page.locator('[data-ferry="rows"]').get_by_text('No published figure').count()==2
         assert 'Collector not connected' in page.locator('#connection-banner').inner_text()
@@ -175,7 +189,15 @@ try:
         assert page.locator('#detail h2').inner_text()=='TEST VESSEL <script>'
         page.locator('#search').fill('not present');assert page.locator('.vessel-row').count()==0
         assert 'No matching' in page.inner_text('#mix-live')
-        page.locator('#search').fill('');assert page.locator('.vessel-row').count()==1
+        assert page.locator('#locate').is_disabled()
+        page.locator('#clear-filters').click()
+        assert not page.input_value('#search') and page.locator('.vessel-row').count()==1
+        page.locator('#locate').click()
+        assert page.locator('#overlay .vessel').count()==1
+        assert page.locator('#map-title').evaluate('node=>document.activeElement===node')
+        page.locator('#show-list').click()
+        assert page.url.endswith('#vessel-title')
+        page.locator('#recenter').click()
         (ROOT/'browser-checks').mkdir(exist_ok=True)
         page.screenshot(path=str(ROOT/'browser-checks/desktop.png'),full_page=True)
         page.set_viewport_size({'width':390,'height':844});page.screenshot(path=str(ROOT/'browser-checks/mobile.png'),full_page=True)
@@ -199,6 +221,8 @@ try:
         assert default_page.locator('#anchor-count').is_hidden()
         assert default_page.locator('#cruise-calls').is_hidden()
         assert default_page.locator('#ferry-activity').is_hidden()
+        assert default_page.locator('.piers a[href="#ferry-activity"]').is_hidden()
+        assert default_page.locator('.piers a[href="#cruise-calls"]').is_hidden()
         assert 'unavailable' in default_page.inner_text('#boundary-note')
         assert not default_errors,default_errors
         default_page.set_viewport_size({'width':320,'height':790})

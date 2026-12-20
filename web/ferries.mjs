@@ -66,6 +66,14 @@ export function ferryBoard(rootNode) {
     if (!data) return;
     const [, outbound, inbound, outKey, inKey] = routes[harbour][Number(fields.route.value)];
     const hour = Number(fields.hour.value), day = fields.day.value;
+    if (fields.share) {
+      const query = new URLSearchParams({harbour, days: day, hour: String(hour)});
+      if (harbour === 'halifax' && fields.route.value === '1') query.set('ferry','woodside');
+      if (harbour === 'vancouver') query.set('season',fields.period.value);
+      fields.share.href = '?' + query + '#ferry-activity';
+      fields.earlier.disabled = hour === 0;
+      fields.later.disabled = hour === 23;
+    }
     const rows = [[outbound,outKey],[inbound,inKey]].map(([name,key]) => {
       const record = harbour === 'halifax' ? halifaxHour(data.cells,key,day,hour) :
         vancouverHour(data,fields.period.value,day,key,hour);
@@ -79,6 +87,15 @@ export function ferryBoard(rootNode) {
     fields.rows.replaceChildren(...rows);
     fields.caption.textContent = 'Average passengers in the hour beginning ' + clock(hour) +
       (harbour === 'halifax' ? ' Atlantic time' : ' Pacific time');
+  }
+  for (const [button, delta] of [[fields.earlier,-1],[fields.later,1]]) {
+    button?.addEventListener('click', () => {
+      const next = Number(fields.hour.value) + delta;
+      if (next >= 0 && next <= 23) {
+        fields.hour.value = String(next);
+        render();
+      }
+    });
   }
   for (const field of ['route','day','period','hour']) fields[field].addEventListener('change',render);
   return async function show(id, force=false) {
