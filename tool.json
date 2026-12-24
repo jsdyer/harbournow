@@ -29,7 +29,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "The collector identifies its AIS source and shows the latest position time for each harbour. Open Waters uses volunteer receivers, so coverage varies. Ferry Counts supplies historical hourly passenger volumes from Halifax Transit and TransLink. Port Window supplies dated cruise schedules. The pilotage calculator uses the Pacific Pilotage Authority guide effective April 1, 2026, reviewed manually.",
+    "detail": "The collector identifies its AIS source and shows the latest position time for each harbour. Open Waters uses volunteer receivers, so coverage varies. Ferry Counts supplies historical hourly passenger volumes from Halifax Transit and TransLink. Port Window supplies dated cruise schedules. The pilotage calculator uses the Pacific Pilotage Authority guides effective April 1, 2026 and January 1, 2027.",
     "cadence": "AIS observations as received and daily cruise schedule checks",
     "probes": [
       {

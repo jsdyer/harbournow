@@ -1,6 +1,8 @@
-import { estimate } from './fees.mjs';
+import { defaultEdition, estimate } from './fees.mjs';
 const form = document.querySelector('form');
 const fields = form.elements;
+const edition = defaultEdition();
+for (const option of fields.edition.options) option.defaultSelected = option.value === edition;
 const total = document.querySelector('#total');
 const note = document.querySelector('#note');
 const rows = document.querySelector('#rows');
@@ -21,7 +23,7 @@ function render() {
   }
   const result = estimate(values);
   total.textContent = dollars.format(result.subtotal);
-  note.textContent = result.units.toLocaleString('en-CA', {maximumFractionDigits: 4}) +
+  note.textContent = values.edition + ' rates · ' + result.units.toLocaleString('en-CA', {maximumFractionDigits: 4}) +
     ' pilotage units · ' + Math.floor(values.minutes / 60) + ' h ' + values.minutes % 60 +
     ' min of service. ' + (result.hours < 8 ? 'The next billed hour starts at ' + result.hours + ' h 1 min.' : 'Eight billed hours is the limit here.');
   for (const [label, amount] of result.lines) {

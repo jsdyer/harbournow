@@ -17,6 +17,8 @@ Choose Halifax or Vancouver and compare the local time of the last reported posi
 The movement diary needs consecutive reports across a boundary. First sightings and sightings after a long gap do not establish arrivals. Time observed at anchor starts after compatible reports in an approximate anchorage zone and resets after a long gap. The source and licence appear below the map and beside the diary. The earlier December 2026 vessel type examples use AISStream. Use this tool for exploration only.
 
 Compare passenger ferry boardings by local hour or open **Scheduled cruise calls**. When the access check stops before a schedule download, the number of calls is unknown. Check the port’s own schedule. A registry port is an administrative designation. The small-vessel extract omits names and IMO numbers. A live vessel links to a registry record only when its IMO number has one matching entry.
+
+In **Pilotage fees**, switch between the April 2026 and January 2027 guides with the same ship and time. The five-hour Vancouver example rises from $6,401.22 to $6,584.88 before fuel and extras.
 <!-- /coolcode:guide -->
 
 
@@ -154,4 +156,6 @@ The passenger board reads the selected harbour’s published files from [Ferry C
 
 ### B.C. marine pilotage examples
 
-Open `/harbournow/pilotage-fees/` for two illustrative inbound assignments. This browser-only calculator never infers bills or staffing from AIS. Rates come from the [Pacific Pilotage Authority guide](https://www.ppa.gc.ca/customer-guide) effective April 1, 2026. The weekly collection workflow independently runs `python3 scripts/check_pilotage.py` to flag new guide links or a changed PDF without blocking registry refresh. This cannot catch every interim notice. Review [service charge notices](https://www.ppa.gc.ca/background-on-service-charges) before each tariff change, including the announced 2027 revision. Check section B, schedules 2–8 and both appendices, update the model, examples, dates, tool metadata and tests when rates take effect, then refresh the reviewed links and digest. Keep fuel excluded unless its monthly basis is known.
+Open `/harbournow/pilotage-fees/` for two illustrative inbound assignments. This browser-only calculator never infers bills or staffing from AIS. Both [Pacific Pilotage Authority guides](https://www.ppa.gc.ca/customer-guide) remain selectable. The default changes from the April 1, 2026 edition to the January 1, 2027 edition at midnight in coastal B.C. on January 1. The 2027 guide changes the size, time, minimum, launch, travel and short-notice charges. Fuel stays outside the subtotal because its monthly reference varies.
+
+The weekly collection workflow independently runs `python3 scripts/check_pilotage.py` to flag new guide links, missing calculator editions and replacements of either reviewed PDF without blocking registry refresh. Review [service charge notices](https://www.ppa.gc.ca/background-on-service-charges) for interim changes. For each revision, check section B, schedules 2–8 and both appendices. Update the edition rates and effective date in `web/pilotage-fees/fees.mjs`, the form and explanatory examples, tool metadata and tests. Only then add the reviewed PDF path and digest to the checker.

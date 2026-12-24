@@ -48,6 +48,11 @@ try:
             fees=browser.new_page(viewport={'width':width,'height':800})
             fees.goto(url+'/pilotage-fees/')
             fees.wait_for_selector('#rows li')
+            default_edition = fees.input_value('[name=edition]')
+            fees.select_option('[name=edition]', '2027')
+            assert fees.inner_text('#total') == '$6,584.88'
+            assert '2027 rates' in fees.inner_text('#note')
+            fees.select_option('[name=edition]', '2026')
             assert fees.inner_text('#total') == '$6,401.22'
             fees.fill('[name=minutes]', '301')
             assert fees.inner_text('#total') == '$6,707.30'
@@ -59,7 +64,9 @@ try:
             fees.fill('[name=length]', '226')
             assert fees.inner_text('#total') == 'Check inputs' and not fees.inner_text('#rows')
             fees.click('button[type=reset]')
-            fees.wait_for_function("document.querySelector('#total').textContent === '$6,401.22'")
+            expected = '$6,401.22' if default_edition == '2026' else '$6,584.88'
+            fees.wait_for_function("cost => document.querySelector('#total').textContent === cost", arg=expected)
+            assert fees.input_value('[name=edition]') == default_edition
             fees.close()
         register=browser.new_page(viewport={'width':320,'height':740})
         register.route('**/records.json',lambda route:route.fulfill(json={
